@@ -1,0 +1,4593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+  <title>英文冒險：蛋糕大挑戰</title>
+
+  <!-- 載入 p5.js -->
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.1/lib/p5.min.js"></script>
+
+  <style>
+    /* =========================================================
+       一、全域樣式
+       ========================================================= */
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #10152b;
+      font-family: Arial, "Microsoft JhengHei", sans-serif;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 22px;
+      font-size: 20px;
+      font-weight: bold;
+      color: white;
+      background: #ff7b54;
+      box-shadow: 0 5px 0 #bd4e38;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #bd4e38;
+    }
+
+    /* =========================================================
+       二、主選單
+       ========================================================= */
+
+    #menu {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #menu h1 {
+      margin: 0;
+      color: white;
+      font-size: clamp(30px, 8vw, 66px);
+      text-shadow: 3px 4px 0 #552b70;
+    }
+
+    #menu p {
+      margin: 0 0 10px;
+      max-width: 550px;
+      color: white;
+      font-size: clamp(16px, 3vw, 23px);
+      line-height: 1.6;
+      text-shadow: 1px 2px 0 #333;
+    }
+
+    /* =========================================================
+       三、設定與遊玩手冊
+       ========================================================= */
+
+    #settings,
+    #manual {
+      position: absolute;
+      z-index: 40;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 520px);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px;
+      border-radius: 20px;
+      background: rgba(30, 25, 69, 0.97);
+      color: white;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+    }
+
+    #settings h2,
+    #manual h2 {
+      margin-top: 0;
+      color: #ffdc63;
+    }
+
+    #volume {
+      width: 100%;
+      accent-color: #ffcf56;
+    }
+
+    #manual-content {
+      text-align: left;
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    #manual-content ul {
+      padding-left: 24px;
+    }
+
+    /* =========================================================
+       四、手機按鈕
+       ========================================================= */
+
+    #mobile-controls {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+    }
+
+    #mobile-controls.show {
+      display: block;
+    }
+
+    .control-group {
+      position: absolute;
+      bottom: 22px;
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    #move-buttons {
+      left: 18px;
+    }
+
+    #action-buttons {
+      right: 18px;
+    }
+
+    .touch-btn {
+      width: 64px;
+      height: 64px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 28px;
+      color: #252244;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    #mobile-toggle {
+      position: absolute;
+      z-index: 11;
+      top: 14px;
+      left: 14px;
+      padding: 8px 12px;
+      font-size: 14px;
+      color: #252244;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: none;
+    }
+
+    /* =========================================================
+       五、題目面板
+       ========================================================= */
+
+    #question-panel {
+      position: absolute;
+      z-index: 30;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(94vw, 670px);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      border: 5px solid #ffd45a;
+      border-radius: 24px;
+      background: rgba(33, 28, 76, 0.97);
+      color: white;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.65);
+      transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+
+    #question-panel h2 {
+      margin: 0 0 12px;
+      color: #ffdc63;
+      font-size: 25px;
+      text-align: center;
+    }
+
+    #question-text {
+      margin: 10px 0 18px;
+      font-size: clamp(19px, 4vw, 28px);
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    /* 答錯時題目框變紅 */
+    #question-panel.wrong-answer {
+      background: rgba(130, 24, 42, 0.98);
+      border-color: #ff3e55;
+      box-shadow:
+        0 0 25px rgba(255, 40, 70, 0.8),
+        inset 0 0 25px rgba(255, 60, 80, 0.25);
+    }
+
+    /* 答錯時題目框晃動 */
+    #question-panel.shake {
+      animation: questionShake 0.12s linear infinite;
+    }
+
+    @keyframes questionShake {
+      0% {
+        transform: translate(-50%, -50%) translateX(0);
+      }
+
+      25% {
+        transform: translate(-50%, -50%) translateX(-8px);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) translateX(8px);
+      }
+
+      75% {
+        transform: translate(-50%, -50%) translateX(-6px);
+      }
+
+      100% {
+        transform: translate(-50%, -50%) translateX(0);
+      }
+    }
+
+    #answers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .answer-btn {
+      min-height: 58px;
+      padding: 12px;
+      font-size: clamp(16px, 3vw, 21px);
+      color: #272448;
+      background: #f4f0dc;
+      box-shadow: 0 4px 0 #aaa17e;
+    }
+
+    .answer-btn:hover {
+      background: #fff3a6;
+    }
+
+    #hint-button {
+      display: block;
+      margin: 18px auto 0;
+      padding: 10px 16px;
+      font-size: 16px;
+      background: #61c4d8;
+      box-shadow: 0 4px 0 #31899a;
+    }
+
+    #hint-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      color: #2a2450;
+      background: #fff3a6;
+      font-size: 17px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    /* =========================================================
+       六、提示與結束畫面
+       ========================================================= */
+
+    #message {
+      position: absolute;
+      z-index: 25;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(90vw, 650px);
+      padding: 12px 18px;
+      border-radius: 14px;
+      color: white;
+      background: rgba(25, 20, 62, 0.88);
+      font-size: clamp(16px, 3.5vw, 23px);
+      line-height: 1.5;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #end-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      padding: 24px;
+      color: white;
+      text-align: center;
+      background: rgba(20, 15, 53, 0.93);
+    }
+
+    #fireworks-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #end-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    #end-screen h1 {
+      margin: 0;
+      color: #ffdc63;
+      font-size: clamp(35px, 9vw, 72px);
+      text-shadow: 3px 4px 0 #733b6e;
+    }
+
+    #end-screen p {
+      font-size: 21px;
+      line-height: 1.6;
+    }
+
+    #end-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    #end-buttons button {
+      position: relative;
+      z-index: 4;
+    }
+
+    #end-buttons button:last-child {
+      background: #5e75d8;
+      box-shadow: 0 5px 0 #3b4d9b;
+    }
+
+    /* 手機版 */
+    @media (max-width: 560px) {
+      #answers {
+        grid-template-columns: 1fr;
+      }
+
+      .touch-btn {
+        width: 56px;
+        height: 56px;
+        font-size: 24px;
+      }
+
+      #move-buttons {
+        left: 10px;
+      }
+
+      #action-buttons {
+        right: 10px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="game-container">
+
+    <!-- ================================
+         主選單
+         ================================ -->
+
+    <div id="menu">
+      <h1>英文冒險：蛋糕大挑戰</h1>
+      <p>通過三位關主的英文考驗，取得最後的蛋糕！</p>
+
+      <button id="start-button">開始遊戲</button>
+      <button id="settings-button">設定</button>
+    </div>
+
+    <!-- ================================
+         設定
+         ================================ -->
+
+    <div id="settings" style="display:none;">
+      <h2>遊戲設定</h2>
+
+      <p>遊戲音量</p>
+
+      <input
+        id="volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value="0.5"
+      >
+
+      <p id="volume-label">50%</p>
+
+      <button id="manual-button">遊玩手冊</button>
+      <button id="close-settings">完成</button>
+    </div>
+
+    <!-- ================================
+         遊玩手冊
+         ================================ -->
+
+    <div id="manual" style="display:none;">
+      <h2>遊玩手冊</h2>
+
+      <div id="manual-content">
+        <p><strong>遊戲目標：</strong></p>
+        <p>
+          通過三個關卡，回答三位關主的英文問題，
+          最後碰到第三關的蛋糕即可過關。
+        </p>
+
+        <p><strong>操作方式：</strong></p>
+        <ul>
+          <li>左方向鍵：向左移動</li>
+          <li>右方向鍵：向右移動</li>
+          <li>上方向鍵：跳躍</li>
+          <li>空白鍵：攻擊</li>
+          <li>下方向鍵：進入管子</li>
+        </ul>
+
+        <p><strong>題庫規則：</strong></p>
+        <ul>
+          <li>題庫至少有十題。</li>
+          <li>每一局開始時會重新隨機抽題。</li>
+          <li>同一局中不會再次出現已經抽過的題目。</li>
+          <li>挑戰成功或失敗前，題目都不會重複。</li>
+        </ul>
+
+        <p><strong>精靈提示：</strong></p>
+        <p>
+          題目視窗中按下「請小精靈提示」，
+          可查看英文提示與中文說明。
+        </p>
+      </div>
+
+      <button id="close-manual">返回設定</button>
+    </div>
+
+    <!-- 手機按鍵開關 -->
+    <button id="mobile-toggle">手機按鍵</button>
+
+    <!-- 手機操作按鈕 -->
+    <div id="mobile-controls">
+      <div id="move-buttons" class="control-group">
+        <button class="touch-btn" data-key="ArrowLeft">◀</button>
+        <button class="touch-btn" data-key="ArrowDown">▼</button>
+        <button class="touch-btn" data-key="ArrowRight">▶</button>
+      </div>
+
+      <div id="action-buttons" class="control-group">
+        <button class="touch-btn" data-key="Space">⚔</button>
+        <button class="touch-btn" data-key="ArrowUp">▲</button>
+      </div>
+    </div>
+
+    <!-- 遊戲提示 -->
+    <div id="message" style="display:none;"></div>
+
+    <!-- ================================
+         題目視窗
+         ================================ -->
+
+    <div id="question-panel" style="display:none;">
+      <h2 id="question-title">關主的問題</h2>
+
+      <div id="question-text"></div>
+
+      <div id="answers"></div>
+
+      <button id="hint-button">請小精靈提示</button>
+
+      <div id="hint-box"></div>
+    </div>
+
+    <!-- ================================
+         結束畫面
+         ================================ -->
+
+    <div id="end-screen">
+      <!-- 成功煙火圖層 -->
+      <canvas id="fireworks-layer"></canvas>
+
+      <!-- 結束內容 -->
+      <div id="end-content">
+        <h1 id="end-title">恭喜過關！</h1>
+        <p id="end-result"></p>
+
+        <div id="end-buttons">
+          <button id="restart-button">再玩一次</button>
+          <button id="home-button">返回主頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*
+      ============================================================
+      一、遊戲狀態
+      ============================================================
+    */
+
+    // 遊戲畫面狀態。
+    let gameState = "menu";
+
+    // 目前關卡。
+    let currentLevel = 1;
+
+    // 攝影機水平位置。
+    let cameraX = 0;
+
+    // 遊戲世界寬度。
+    let worldWidth = 3000;
+
+    // 地面高度。
+    let groundY;
+
+    // 本關是否完成。
+    let levelFinished = false;
+
+    // 是否正在回答題目。
+    let questionOpen = false;
+
+    // 目前題目。
+    let currentQuestion = null;
+
+    // 本關答對題數。
+    let levelQuestionCount = 0;
+
+    // 玩家總回答題數。
+    let totalAnswered = 0;
+
+    // 玩家總答對題數。
+    let totalCorrect = 0;
+
+    // 玩家生命數。
+    let lives = 3;
+
+    // 遊戲時間。
+    let gameTime = 0;
+
+    // 一般提示剩餘時間。
+    let messageTimer = 0;
+
+    /*
+      答錯特效時間。
+      60 幀大約是 1 秒。
+    */
+    let effectTimer = 0;
+
+    // 答錯特效種類。
+    let effectType = "";
+
+    // 彩帶陣列。
+    let confetti = [];
+
+    // 遊戲內煙火陣列。
+    let fireworks = [];
+
+    // 結束畫面煙火陣列。
+    let endFireworks = [];
+
+    // 結束畫面煙火 Canvas。
+    let fireworksCanvas;
+
+    // 結束畫面 Canvas 2D 環境。
+    let fireworksContext;
+
+    // 結束畫面煙火是否播放中。
+    let endFireworksRunning = false;
+
+    /*
+      音效設定。
+    */
+
+    // 遊戲音量。
+    let soundVolume = 0.5;
+
+    // Web Audio API 音效環境。
+    let audioContext = null;
+
+    // 音效是否準備完成。
+    let audioReady = false;
+
+    // 背景音樂計時器。
+    let musicTimer = null;
+
+    // 背景音樂是否播放中。
+    let musicPlaying = false;
+
+    // 鍵盤與手機按鍵狀態。
+    const keys = {};
+
+    // 圖片快取。
+    const imageCache = {};
+
+    /*
+      ============================================================
+      二、玩家資料
+      ============================================================
+    */
+
+    const player = {
+      // 玩家世界 X 座標。
+      x: 170,
+
+      // 玩家世界 Y 座標。
+      y: 0,
+
+      // 玩家顯示寬度。
+      width: 100,
+
+      // 玩家顯示高度。
+      height: 125,
+
+      // 水平速度。
+      vx: 0,
+
+      // 垂直速度。
+      vy: 0,
+
+      // 玩家移動速度。
+      speed: 5,
+
+      // 玩家跳躍力量。
+      jumpPower: -15,
+
+      // 是否在一般地面上。
+      onGround: true,
+
+      // 是否站在管子頂端。
+      onPipe: false,
+
+      // 是否正在鑽入管子。
+      enteringPipe: false,
+
+      // 鑽入管子計時。
+      enterPipeTimer: 0,
+
+      /*
+        圖片原始方向假設為面向左。
+      */
+      facing: 1,
+
+      // 玩家動作。
+      action: "idle",
+
+      // 動畫影格。
+      frame: 0,
+
+      // 動畫計時。
+      frameClock: 0
+    };
+
+    /*
+      ============================================================
+      三、世界物件位置
+      ============================================================
+    */
+
+    const world = {
+      // 關主位置。
+      guardianX: 1550,
+
+      // 管子中心位置。
+      pipeX: 2780,
+
+      // 蛋糕位置。
+      cakeX: 2820,
+
+      // 小精靈位置。
+      fairyX: 1230
+    };
+
+    /*
+      ============================================================
+      四、題庫
+      ============================================================
+    */
+
+    /*
+      目前題庫共有 16 題。
+      每局會從這 16 題中隨機取題，
+      同一局已取出的題目會從 unusedQuestions 移除，
+      因此不會重複出現。
+    */
+    const questions = [
+      {
+        id: 1,
+        q: "What is the opposite of “big”?",
+        choices: ["small", "long", "fast", "hot"],
+        answer: 0,
+        hintEnglish: "Think about the size of a mouse.",
+        hintChinese: "想想看老鼠的大小。"
+      },
+      {
+        id: 2,
+        q: "Which word means「貓」？",
+        choices: ["dog", "cat", "bird", "fish"],
+        answer: 1,
+        hintEnglish: "A cat says “meow.”",
+        hintChinese: "貓的叫聲是 meow（喵）。"
+      },
+      {
+        id: 3,
+        q: "Choose the correct sentence.",
+        choices: [
+          "He are happy.",
+          "He am happy.",
+          "He is happy.",
+          "He be happy."
+        ],
+        answer: 2,
+        hintEnglish: "Use “is” with he, she, and it.",
+        hintChinese: "he、she、it 後面要使用 is。"
+      },
+      {
+        id: 4,
+        q: "What color is the sun usually drawn?",
+        choices: ["blue", "yellow", "purple", "black"],
+        answer: 1,
+        hintEnglish: "It is the color of a lemon.",
+        hintChinese: "這是檸檬的顏色。"
+      },
+      {
+        id: 5,
+        q: "Which animal can fly?",
+        choices: ["fish", "rabbit", "bird", "turtle"],
+        answer: 2,
+        hintEnglish: "It has wings.",
+        hintChinese: "牠有翅膀。"
+      },
+      {
+        id: 6,
+        q: "What is the plural of “book”?",
+        choices: ["bookes", "books", "bookies", "book"],
+        answer: 1,
+        hintEnglish: "Add the letter s.",
+        hintChinese: "在單字後面加上字母 s。"
+      },
+      {
+        id: 7,
+        q: "How do you say「謝謝」in English?",
+        choices: ["Hello", "Sorry", "Thank you", "Goodbye"],
+        answer: 2,
+        hintEnglish: "You say this when someone helps you.",
+        hintChinese: "當別人幫助你時，就可以說這句話。"
+      },
+      {
+        id: 8,
+        q: "Which one is a fruit?",
+        choices: ["apple", "chair", "pencil", "shoe"],
+        answer: 0,
+        hintEnglish: "It can be red or green.",
+        hintChinese: "它可以是紅色或綠色。"
+      },
+      {
+        id: 9,
+        q: "What do we use to see?",
+        choices: ["ears", "eyes", "hands", "feet"],
+        answer: 1,
+        hintEnglish: "They are on your face.",
+        hintChinese: "它們長在你的臉上。"
+      },
+      {
+        id: 10,
+        q: "Choose the correct word: I ___ a student.",
+        choices: ["am", "is", "are", "be"],
+        answer: 0,
+        hintEnglish: "Use “am” with I.",
+        hintChinese: "主詞 I 後面要使用 am。"
+      },
+      {
+        id: 11,
+        q: "What is the opposite of “hot”?",
+        choices: ["warm", "cold", "bright", "new"],
+        answer: 1,
+        hintEnglish: "Ice is this.",
+        hintChinese: "冰是這種感覺。"
+      },
+      {
+        id: 12,
+        q: "Which word is a number?",
+        choices: ["seven", "green", "happy", "table"],
+        answer: 0,
+        hintEnglish: "It comes after six.",
+        hintChinese: "它排在 six 的後面。"
+      },
+      {
+        id: 13,
+        q: "How do you say「早安」in English?",
+        choices: ["Good night", "Good morning", "Goodbye", "Sorry"],
+        answer: 1,
+        hintEnglish: "You say it at the start of the day.",
+        hintChinese: "這句話是在一天開始、早上的時候說的。"
+      },
+      {
+        id: 14,
+        q: "Choose the correct sentence.",
+        choices: [
+          "They is friends.",
+          "They am friends.",
+          "They are friends.",
+          "They be friends."
+        ],
+        answer: 2,
+        hintEnglish: "Use “are” with they.",
+        hintChinese: "主詞 they 後面要使用 are。"
+      },
+      {
+        id: 15,
+        q: "Which one can you drink?",
+        choices: ["water", "chair", "pencil", "shoe"],
+        answer: 0,
+        hintEnglish: "It is clear and keeps you healthy.",
+        hintChinese: "它是透明的，而且可以幫助你保持健康。"
+      },
+      {
+        id: 16,
+        q: "Which one is a school thing?",
+        choices: ["pencil", "banana", "tiger", "cloud"],
+        answer: 0,
+        hintEnglish: "You can write with it.",
+        hintChinese: "你可以用它來寫字。"
+      }
+    ];
+
+    /*
+      尚未使用的題目。
+
+      每次開始遊戲時會重新複製並洗牌。
+      題目抽出後會使用 shift() 移除，
+      因此直到挑戰成功或失敗前不會重複。
+    */
+    let unusedQuestions = [];
+
+    /*
+      ============================================================
+      五、預載入圖片
+      ============================================================
+    */
+
+    function preload() {
+      // 載入背景圖片。
+      loadImageSafe("背景一.png");
+      loadImageSafe("背景二.png");
+      loadImageSafe("背景三.png");
+      loadImageSafe("背景四.png");
+
+      // 載入管子與蛋糕。
+      loadImageSafe("管子.png");
+      loadImageSafe("管子2.png");
+      loadImageSafe("蛋糕.png");
+
+      // 載入角色走路圖片。
+      for (let i = 0; i <= 10; i++) {
+        loadImageSafe(`主角/走/${i}.png`);
+      }
+
+      // 載入角色停止圖片。
+      for (let i = 0; i <= 1; i++) {
+        loadImageSafe(`主角/停/${i}.png`);
+      }
+
+      // 載入角色跳躍圖片。
+      for (let i = 0; i <= 12; i++) {
+        loadImageSafe(`主角/跳/${i}.png`);
+      }
+
+      // 載入角色攻擊圖片。
+      for (let i = 0; i <= 16; i++) {
+        loadImageSafe(`主角/攻擊/${i}.png`);
+      }
+
+      // 載入各關卡圖片。
+      for (let level = 1; level <= 3; level++) {
+        // 第二關精靈有 0 到 3 張。
+        const fairyMax = level === 2 ? 3 : 7;
+
+        // 關主思考動畫數量。
+        const thinkMax =
+          level === 1
+            ? 12
+            : level === 2
+              ? 5
+              : 6;
+
+        // 關主過關動畫數量。
+        const clearMax =
+          level === 1
+            ? 12
+            : level === 2
+              ? 7
+              : 2;
+
+        // 載入精靈圖片。
+        for (let i = 0; i <= fairyMax; i++) {
+          loadImageSafe(`關卡/${level}/精靈/${i}.png`);
+        }
+
+        // 載入關主思考圖片。
+        for (let i = 0; i <= thinkMax; i++) {
+          loadImageSafe(`關卡/${level}/關主/思考/${i}.png`);
+        }
+
+        // 載入關主過關圖片。
+        for (let i = 0; i <= clearMax; i++) {
+          loadImageSafe(`關卡/${level}/關主/過關/${i}.png`);
+        }
+      }
+    }
+
+    /*
+      ============================================================
+      六、初始化
+      ============================================================
+    */
+
+    function setup() {
+      // 建立主畫布。
+      const canvas = createCanvas(
+        windowWidth,
+        windowHeight
+      );
+
+      // 將畫布放入遊戲容器。
+      canvas.parent("game-container");
+
+      // 降低高解析度裝置的繪圖負擔。
+      pixelDensity(1);
+
+      // 設定文字字型。
+      textFont("Arial, Microsoft JhengHei, sans-serif");
+
+      // 計算地面高度。
+      groundY = height * 0.78;
+
+      // 取得結束煙火 Canvas。
+      fireworksCanvas =
+        document.getElementById(
+          "fireworks-layer"
+        );
+
+      // 取得 Canvas 2D 繪圖環境。
+      fireworksContext =
+        fireworksCanvas.getContext("2d");
+
+      // 設定煙火畫布尺寸。
+      resizeFireworksCanvas();
+
+      // 綁定開始遊戲按鈕。
+      document
+        .getElementById("start-button")
+        .addEventListener(
+          "click",
+          startGame
+        );
+
+      // 綁定設定按鈕。
+      document
+        .getElementById("settings-button")
+        .addEventListener(
+          "click",
+          openSettings
+        );
+
+      // 綁定設定完成按鈕。
+      document
+        .getElementById("close-settings")
+        .addEventListener(
+          "click",
+          closeSettings
+        );
+
+      // 綁定遊玩手冊按鈕。
+      document
+        .getElementById("manual-button")
+        .addEventListener(
+          "click",
+          openManual
+        );
+
+      // 綁定返回設定按鈕。
+      document
+        .getElementById("close-manual")
+        .addEventListener(
+          "click",
+          closeManual
+        );
+
+      // 綁定重新開始按鈕。
+      document
+        .getElementById("restart-button")
+        .addEventListener(
+          "click",
+          restartGame
+        );
+
+      // 綁定返回主頁按鈕。
+      document
+        .getElementById("home-button")
+        .addEventListener(
+          "click",
+          goHome
+        );
+
+      // 綁定精靈提示按鈕。
+      document
+        .getElementById("hint-button")
+        .addEventListener(
+          "click",
+          showHint
+        );
+
+      // 綁定手機按鍵按鈕。
+      document
+        .getElementById("mobile-toggle")
+        .addEventListener(
+          "click",
+          toggleMobileControls
+        );
+
+      // 取得音量控制。
+      const volume =
+        document.getElementById("volume");
+
+      // 監聽音量變化。
+      volume.addEventListener(
+        "input",
+        () => {
+          soundVolume =
+            Number(volume.value);
+
+          document
+            .getElementById("volume-label")
+            .textContent =
+            Math.round(soundVolume * 100) + "%";
+        }
+      );
+
+      // 綁定手機按鈕。
+      document
+        .querySelectorAll(".touch-btn")
+        .forEach(button => {
+          // 取得對應按鍵。
+          const key =
+            button.dataset.key;
+
+          // 手指按下。
+          button.addEventListener(
+            "pointerdown",
+            event => {
+              event.preventDefault();
+
+              // 記錄按鍵。
+              keys[key] = true;
+
+              // 啟用音效。
+              ensureAudio();
+
+              /*
+                手機下鍵直接執行進入管子檢查。
+              */
+              if (
+                key === "ArrowDown" &&
+                gameState === "playing"
+              ) {
+                tryEnterPipe();
+              }
+            }
+          );
+
+          // 手指放開。
+          button.addEventListener(
+            "pointerup",
+            event => {
+              event.preventDefault();
+              keys[key] = false;
+            }
+          );
+
+          // 手指移出。
+          button.addEventListener(
+            "pointerleave",
+            () => {
+              keys[key] = false;
+            }
+          );
+        });
+
+      // 綁定鍵盤按下事件。
+      window.addEventListener(
+        "keydown",
+        event => {
+          // 記錄按鍵。
+          keys[event.code] = true;
+
+          // 啟用音效。
+          ensureAudio();
+
+          // 防止方向鍵捲動網頁。
+          if (
+            [
+              "ArrowLeft",
+              "ArrowRight",
+              "ArrowUp",
+              "ArrowDown",
+              "Space"
+            ].includes(event.code)
+          ) {
+            event.preventDefault();
+          }
+
+          // 下鍵檢查進入管子。
+          if (
+            event.code === "ArrowDown" &&
+            gameState === "playing"
+          ) {
+            tryEnterPipe();
+          }
+        }
+      );
+
+      // 綁定鍵盤放開。
+      window.addEventListener(
+        "keyup",
+        event => {
+          keys[event.code] = false;
+        }
+      );
+
+      // 初始化玩家。
+      resetPlayer();
+
+      // 建立背景音樂。
+      startBackgroundMusic();
+    }
+
+    /*
+      ============================================================
+      七、主繪圖迴圈
+      ============================================================
+    */
+
+    function draw() {
+      // 遊戲時間增加。
+      gameTime++;
+
+      // 主選單畫面。
+      if (gameState === "menu") {
+        drawMenuBackground();
+        return;
+      }
+
+      // 遊戲與答題畫面。
+      if (
+        gameState === "playing" ||
+        gameState === "question"
+      ) {
+        // 遊戲中才更新玩家。
+        if (gameState === "playing") {
+          updateGame();
+        }
+
+        // 繪製場景。
+        drawGame();
+      }
+
+      // 繪製特效。
+      drawEffects();
+    }
+
+    /*
+      ============================================================
+      八、視窗尺寸調整
+      ============================================================
+    */
+
+    function windowResized() {
+      // 調整主畫布。
+      resizeCanvas(
+        windowWidth,
+        windowHeight
+      );
+
+      // 更新地面高度。
+      groundY = height * 0.78;
+
+      // 玩家在一般地面上時更新 Y。
+      if (
+        player.onGround &&
+        !player.onPipe
+      ) {
+        player.y =
+          groundY - player.height;
+      }
+
+      // 調整結束煙火畫布。
+      resizeFireworksCanvas();
+    }
+
+    /*
+      ============================================================
+      九、圖片工具
+      ============================================================
+    */
+
+    function loadImageSafe(path) {
+      // 處理中文檔案路徑。
+      imageCache[path] = loadImage(
+        encodeURI(path),
+
+        // 圖片載入成功。
+        () => {},
+
+        // 圖片載入失敗。
+        () => {
+          imageCache[path] = null;
+        }
+      );
+    }
+
+    function getImage(path) {
+      // 取得圖片。
+      const image =
+        imageCache[path];
+
+      // 圖片已完成載入。
+      if (
+        image &&
+        image.width > 0
+      ) {
+        return image;
+      }
+
+      // 沒有圖片。
+      return null;
+    }
+
+    /*
+      ============================================================
+      十、主選單與設定
+      ============================================================
+    */
+
+    function drawMenuBackground() {
+      // 取得主背景。
+      const bg =
+        getImage("背景一.png");
+
+      // 背景圖片存在。
+      if (bg) {
+        image(
+          bg,
+          0,
+          0,
+          width,
+          height
+        );
+
+        // 透明遮罩。
+        fill(
+          24,
+          18,
+          64,
+          90
+        );
+
+        rect(
+          0,
+          0,
+          width,
+          height
+        );
+      } else {
+        // 備用背景。
+        background("#8e7bc5");
+        drawFallbackLandscape();
+      }
+    }
+
+    function startGame() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 播放背景音樂。
+      startBackgroundMusic();
+
+      // 隱藏主選單。
+      document
+        .getElementById("menu")
+        .style.display = "none";
+
+      // 隱藏結束畫面。
+      document
+        .getElementById("end-screen")
+        .style.display = "none";
+
+      // 重設遊戲資料。
+      currentLevel = 1;
+      lives = 3;
+      totalAnswered = 0;
+      totalCorrect = 0;
+      levelQuestionCount = 0;
+
+      /*
+        每局開始都重新複製完整題庫並洗牌。
+        同一局中，題目抽出後會從 unusedQuestions 移除，
+        因此即使答錯重來，也不會抽到同一題。
+      */
+      unusedQuestions =
+        shuffle([...questions]);
+
+      // 設定遊戲狀態。
+      gameState = "playing";
+      levelFinished = false;
+      questionOpen = false;
+      cameraX = 0;
+      gameTime = 0;
+
+      // 清除舊特效。
+      confetti = [];
+      fireworks = [];
+      endFireworks = [];
+
+      // 停止結束煙火。
+      stopEndFireworks();
+
+      // 重設玩家。
+      resetPlayer();
+
+      // 顯示提示。
+      showMessage(
+        `一關一關前進，幫助卡比找到心愛的蛋糕吧!`
+      );
+    }
+
+    function restartGame() {
+      // 隱藏結束畫面。
+      document
+        .getElementById("end-screen")
+        .style.display = "none";
+
+      // 重新開始，重新洗牌完整題庫。
+      startGame();
+    }
+
+    function goHome() {
+      // 停止背景音樂。
+      stopBackgroundMusic();
+
+      // 停止結束煙火。
+      stopEndFireworks();
+
+      // 隱藏結束畫面。
+      document
+        .getElementById("end-screen")
+        .style.display = "none";
+
+      // 隱藏題目面板。
+      document
+        .getElementById("question-panel")
+        .style.display = "none";
+
+      // 顯示主選單。
+      document
+        .getElementById("menu")
+        .style.display = "flex";
+
+      // 設定主選單狀態。
+      gameState = "menu";
+    }
+
+    function openSettings() {
+      document
+        .getElementById("settings")
+        .style.display = "block";
+    }
+
+    function closeSettings() {
+      document
+        .getElementById("settings")
+        .style.display = "none";
+    }
+
+    function openManual() {
+      document
+        .getElementById("manual")
+        .style.display = "block";
+    }
+
+    function closeManual() {
+      document
+        .getElementById("manual")
+        .style.display = "none";
+    }
+
+    function toggleMobileControls() {
+      document
+        .getElementById("mobile-controls")
+        .classList.toggle("show");
+    }
+
+    /*
+      ============================================================
+      十一、玩家與管子碰撞
+      ============================================================
+    */
+
+    function resetPlayer() {
+      // 玩家起始位置。
+      player.x = 180;
+      player.y =
+        groundY - player.height;
+
+      // 清除速度。
+      player.vx = 0;
+      player.vy = 0;
+
+      // 設定地面狀態。
+      player.onGround = true;
+
+      // 清除管子狀態。
+      player.onPipe = false;
+      player.enteringPipe = false;
+      player.enterPipeTimer = 0;
+
+      // 預設面向。
+      player.facing = 1;
+
+      // 預設動作。
+      player.action = "idle";
+      player.frame = 0;
+      player.frameClock = 0;
+    }
+
+    function updateGame() {
+      // 減少提示時間。
+      if (messageTimer > 0) {
+        messageTimer--;
+      }
+
+      // 減少答錯特效時間。
+      if (effectTimer > 0) {
+        effectTimer--;
+      } else {
+        // 時間到後立即清除。
+        effectType = "";
+      }
+
+      // 更新玩家。
+      updatePlayer();
+
+      // 靠近關主時出題。
+      if (
+        !questionOpen &&
+        !levelFinished &&
+        abs(
+          player.x - world.guardianX
+        ) <= 150
+      ) {
+        openQuestion();
+      }
+
+      // 第三關碰到蛋糕成功。
+      if (
+        currentLevel === 3 &&
+        levelFinished &&
+        abs(
+          player.x - world.cakeX
+        ) <= 100
+      ) {
+        winGame();
+      }
+    }
+
+    function getPipeBounds() {
+      // 管子寬度。
+      const pipeWidth = 140;
+
+      // 管子高度。
+      const pipeHeight = 150;
+
+      // 管子左側。
+      const left =
+        world.pipeX -
+        pipeWidth / 2;
+
+      // 管子右側。
+      const right =
+        world.pipeX +
+        pipeWidth / 2;
+
+      // 管子頂端。
+      const top =
+        groundY -
+        pipeHeight;
+
+      // 管子底端。
+      const bottom =
+        groundY;
+
+      // 回傳管子資料。
+      return {
+        left,
+        right,
+        top,
+        bottom,
+        width: pipeWidth,
+        height: pipeHeight
+      };
+    }
+
+    function updatePlayer() {
+      // 玩家正在鑽管子時優先處理。
+      if (player.enteringPipe) {
+        updatePipeEntry();
+        return;
+      }
+
+      // 讀取按鍵。
+      const left =
+        keys["ArrowLeft"];
+
+      const right =
+        keys["ArrowRight"];
+
+      const jump =
+        keys["ArrowUp"] ||
+        keys["KeyW"];
+
+      const attack =
+        keys["Space"] ||
+        keys["KeyZ"];
+
+      /*
+        如果玩家站在管子上，
+        使用管子上的控制方式。
+      */
+      if (player.onPipe) {
+        updatePlayerOnPipe(
+          left,
+          right,
+          jump,
+          attack
+        );
+
+        return;
+      }
+
+      // 清除水平速度。
+      player.vx = 0;
+
+      // 左移動。
+      if (left) {
+        player.vx =
+          -player.speed;
+
+        player.facing = -1;
+      }
+
+      // 右移動。
+      else if (right) {
+        player.vx =
+          player.speed;
+
+        player.facing = 1;
+      }
+
+      // 從地面跳躍。
+      if (
+        jump &&
+        player.onGround
+      ) {
+        player.vy =
+          player.jumpPower;
+
+        player.onGround = false;
+      }
+
+      // 記錄上一幀玩家底部。
+      const previousBottom =
+        player.y + player.height;
+
+      // 套用重力。
+      player.vy += 0.7;
+
+      // 更新垂直座標。
+      player.y += player.vy;
+
+      // 檢查管子碰撞。
+      const landedOnPipe =
+        checkPipeTopCollision(
+          previousBottom
+        );
+
+      // 沒有踩管子才檢查一般地面。
+      if (!landedOnPipe) {
+        if (
+          player.y >=
+          groundY - player.height
+        ) {
+          player.y =
+            groundY - player.height;
+
+          player.vy = 0;
+          player.onGround = true;
+        } else {
+          player.onGround = false;
+        }
+      }
+
+      // 設定玩家動作。
+      if (
+        !player.onGround &&
+        !player.onPipe
+      ) {
+        player.action = "jump";
+      } else if (attack) {
+        player.action = "attack";
+      } else if (left || right) {
+        player.action = "walk";
+      } else {
+        player.action = "idle";
+      }
+
+      // 更新世界 X 座標。
+      player.x += player.vx;
+
+      // 限制玩家在地圖內。
+      player.x = constrain(
+        player.x,
+        40,
+        worldWidth - player.width
+      );
+
+      // 更新攝影機。
+      updateCamera();
+
+      // 更新動畫。
+      updatePlayerAnimation();
+    }
+
+    function updatePlayerOnPipe(
+      left,
+      right,
+      jump,
+      attack
+    ) {
+      // 清除水平速度。
+      player.vx = 0;
+
+      // 左移動。
+      if (left) {
+        player.vx =
+          -player.speed;
+
+        player.facing = -1;
+      }
+
+      // 右移動。
+      else if (right) {
+        player.vx =
+          player.speed;
+
+        player.facing = 1;
+      }
+
+      /*
+        站在管子上按跳躍，
+        會離開管子並跳起。
+      */
+      if (jump) {
+        player.onPipe = false;
+        player.onGround = false;
+        player.vy =
+          player.jumpPower;
+      }
+
+      // 設定動畫。
+      if (attack) {
+        player.action = "attack";
+      } else if (left || right) {
+        player.action = "walk";
+      } else {
+        player.action = "idle";
+      }
+
+      // 更新 X 座標。
+      player.x += player.vx;
+
+      // 限制玩家 X 座標。
+      player.x = constrain(
+        player.x,
+        40,
+        worldWidth - player.width
+      );
+
+      // 讓玩家站在管子頂端。
+      const pipe =
+        getPipeBounds();
+
+      player.y =
+        pipe.top -
+        player.height;
+
+      // 清除垂直速度。
+      player.vy = 0;
+
+      // 更新攝影機與動畫。
+      updateCamera();
+      updatePlayerAnimation();
+    }
+
+    function checkPipeTopCollision(
+      previousBottom
+    ) {
+      // 第三關不處理管子碰撞。
+      if (
+        currentLevel >= 3 ||
+        !levelFinished ||
+        player.enteringPipe
+      ) {
+        return false;
+      }
+
+      // 取得管子資料。
+      const pipe =
+        getPipeBounds();
+
+      // 玩家左右範圍。
+      const playerLeft =
+        player.x;
+
+      const playerRight =
+        player.x + player.width;
+
+      // 玩家目前底部。
+      const currentBottom =
+        player.y + player.height;
+
+      // 水平範圍重疊。
+      const horizontalOverlap =
+        playerRight > pipe.left &&
+        playerLeft < pipe.right;
+
+      /*
+        只允許從上方下降時站上管子。
+      */
+      const fallingOntoTop =
+        previousBottom <= pipe.top &&
+        currentBottom >= pipe.top &&
+        player.vy >= 0;
+
+      // 成功站上管子。
+      if (
+        horizontalOverlap &&
+        fallingOntoTop
+      ) {
+        // 固定玩家底部於管子頂端。
+        player.y =
+          pipe.top -
+          player.height;
+
+        // 清除垂直速度。
+        player.vy = 0;
+
+        // 設定管子狀態。
+        player.onPipe = true;
+        player.onGround = false;
+
+        // 播放踩管音效。
+        playPipeLandSound();
+
+        return true;
+      }
+
+      return false;
+    }
+
+    function updateCamera() {
+      // 攝影機目標位置。
+      const targetCamera =
+        player.x - width * 0.42;
+
+      // 平滑追蹤。
+      cameraX = lerp(
+        cameraX,
+        targetCamera,
+        0.12
+      );
+
+      // 限制攝影機。
+      cameraX = constrain(
+        cameraX,
+        0,
+        max(
+          0,
+          worldWidth - width
+        )
+      );
+    }
+
+    /*
+      玩家開始往下鑽入管子。
+    */
+    function startPipeEntry() {
+      // 取得管子範圍。
+      const pipe =
+        getPipeBounds();
+
+      // 玩家置中。
+      player.x =
+        world.pipeX -
+        player.width / 2;
+
+      // 玩家底部放到管子頂端。
+      player.y =
+        pipe.top -
+        player.height;
+
+      // 設定鑽管狀態。
+      player.enteringPipe = true;
+
+      // 清除站立狀態。
+      player.onPipe = false;
+      player.onGround = false;
+
+      // 清除速度。
+      player.vx = 0;
+      player.vy = 0;
+
+      // 重設計時。
+      player.enterPipeTimer = 0;
+
+      // 播放進管音效。
+      playPipeSound();
+
+      // 顯示提示。
+      showMessage(
+        "角色正在往下鑽入管子……"
+      );
+    }
+
+    function updatePipeEntry() {
+      // 鑽管時停止左右移動。
+      player.vx = 0;
+
+      // 播放停止動畫。
+      player.action = "idle";
+
+      // 角色往下移動。
+      player.y += 3;
+
+      // 鑽管計時。
+      player.enterPipeTimer++;
+
+      // 播放停止動畫。
+      animatePlayer(
+        2,
+        18
+      );
+
+      /*
+        鑽入 36 幀後進入下一關。
+      */
+      if (
+        player.enterPipeTimer >= 36
+      ) {
+        nextLevel();
+      }
+    }
+
+    /*
+      ============================================================
+      十二、角色動畫
+      ============================================================
+    */
+
+    function updatePlayerAnimation() {
+      // 跳躍動畫優先。
+      if (
+        player.action === "jump"
+      ) {
+        animatePlayer(
+          13,
+          5
+        );
+      }
+
+      // 攻擊動畫。
+      else if (
+        player.action === "attack"
+      ) {
+        animatePlayer(
+          17,
+          4
+        );
+      }
+
+      // 走路動畫。
+      else if (
+        player.action === "walk"
+      ) {
+        animatePlayer(
+          11,
+          6
+        );
+      }
+
+      // 停止動畫。
+      else {
+        animatePlayer(
+          2,
+          18
+        );
+      }
+    }
+
+    function animatePlayer(
+      frameCount,
+      speed
+    ) {
+      // 動畫時間增加。
+      player.frameClock++;
+
+      // 到達換圖時間。
+      if (
+        player.frameClock >= speed
+      ) {
+        player.frameClock = 0;
+
+        // 換到下一影格。
+        player.frame =
+          (player.frame + 1) %
+          frameCount;
+      }
+    }
+
+    /*
+      ============================================================
+      十三、繪製遊戲
+      ============================================================
+    */
+
+    function drawGame() {
+      // 背景。
+      drawLevelBackground();
+
+      // 繪製世界。
+      push();
+
+      // 套用攝影機。
+      translate(-cameraX, 0);
+
+      // 地面。
+      drawGround();
+
+      /*
+        鑽管時：
+        1. 先畫角色。
+        2. 再畫管子。
+        讓角色位於管子圖層下方。
+      */
+      if (player.enteringPipe) {
+        drawCake();
+        drawFairy();
+        drawGuardian();
+
+        // 先畫角色。
+        drawPlayer();
+
+        // 再畫管子覆蓋角色。
+        drawPipe();
+
+        // 畫提示泡泡。
+        drawPipePromptOnly();
+      } else {
+        // 一般繪製順序。
+        drawPipe();
+        drawCake();
+        drawFairy();
+        drawGuardian();
+        drawPlayer();
+      }
+
+      pop();
+
+      // HUD。
+      drawHUD();
+    }
+
+    function drawLevelBackground() {
+      // 依關卡選擇背景。
+      const path =
+        currentLevel === 1
+          ? "背景二.png"
+          : currentLevel === 2
+            ? "背景三.png"
+            : "背景四.png";
+
+      // 取得背景。
+      const bg =
+        getImage(path);
+
+      // 背景存在時繪製。
+      if (bg) {
+        // 高度縮放比例。
+        const scale =
+          height / bg.height;
+
+        // 背景寬度。
+        const tileWidth =
+          bg.width * scale;
+
+        // 水平偏移。
+        const offset =
+          -(cameraX % tileWidth);
+
+        // 重複背景。
+        for (
+          let x = offset - tileWidth;
+          x < width + tileWidth;
+          x += tileWidth
+        ) {
+          image(
+            bg,
+            x,
+            0,
+            tileWidth,
+            height
+          );
+        }
+
+        // 淡色遮罩。
+        fill(
+          16,
+          18,
+          50,
+          35
+        );
+
+        rect(
+          0,
+          0,
+          width,
+          height
+        );
+      } else {
+        // 備用背景。
+        background(
+          currentLevel === 1
+            ? "#74c2dc"
+            : currentLevel === 2
+              ? "#78c99f"
+              : "#ef9d7c"
+        );
+
+        drawFallbackLandscape();
+      }
+    }
+
+    function drawFallbackLandscape() {
+      noStroke();
+
+      // 地面。
+      fill("#f7d794");
+
+      rect(
+        0,
+        height * 0.78,
+        width,
+        height * 0.22
+      );
+
+      // 山丘。
+      fill("#6ab04c");
+
+      ellipse(
+        width * 0.18,
+        height * 0.72,
+        300,
+        110
+      );
+
+      ellipse(
+        width * 0.76,
+        height * 0.68,
+        350,
+        130
+      );
+
+      // 雲朵。
+      fill("#ffffff");
+
+      ellipse(
+        width * 0.2,
+        height * 0.22,
+        130,
+        50
+      );
+
+      ellipse(
+        width * 0.72,
+        height * 0.18,
+        170,
+        55
+      );
+    }
+
+    function drawGround() {
+      // 畫出整張地圖的地面。
+      fill(
+        80,
+        48,
+        46,
+        120
+      );
+
+      rect(
+        0,
+        groundY,
+        worldWidth,
+        height - groundY
+      );
+    }
+
+    /*
+      ============================================================
+      十四、玩家繪製
+      ============================================================
+    */
+
+    function drawPlayer() {
+      // 取得目前動畫圖片。
+      const frame =
+        getPlayerFrame();
+
+      push();
+
+      // 移到玩家中心。
+      translate(
+        player.x + player.width / 2,
+        player.y + player.height / 2
+      );
+
+      /*
+        原始圖片假設面向左：
+        左鍵不翻轉，右鍵翻轉。
+      */
+      scale(
+        -player.facing,
+        1
+      );
+
+      // 有圖片時顯示。
+      if (frame) {
+        imageMode(CENTER);
+
+        image(
+          frame,
+          0,
+          0,
+          player.width,
+          player.height
+        );
+      } else {
+        // 備用角色。
+        drawFallbackPlayer();
+      }
+
+      pop();
+
+      // 還原圖片模式。
+      imageMode(CORNER);
+    }
+
+    function getPlayerFrame() {
+      /*
+        走路圖片使用 10 到 0 的順序。
+      */
+      if (
+        player.action === "walk"
+      ) {
+        const walkOrder = [
+          10,
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ];
+
+        const index =
+          walkOrder[
+            player.frame %
+              walkOrder.length
+          ];
+
+        return getImage(
+          `主角/走/${index}.png`
+        );
+      }
+
+      // 停止動畫。
+      if (
+        player.action === "idle"
+      ) {
+        const index =
+          player.frame % 2;
+
+        return getImage(
+          `主角/停/${index}.png`
+        );
+      }
+
+      // 跳躍動畫。
+      if (
+        player.action === "jump"
+      ) {
+        const index =
+          player.frame % 13;
+
+        return getImage(
+          `主角/跳/${index}.png`
+        );
+      }
+
+      // 攻擊動畫。
+      if (
+        player.action === "attack"
+      ) {
+        const index =
+          player.frame % 17;
+
+        return getImage(
+          `主角/攻擊/${index}.png`
+        );
+      }
+
+      // 預設停止圖。
+      return getImage(
+        "主角/停/0.png"
+      );
+    }
+
+    function drawFallbackPlayer() {
+      noStroke();
+
+      // 頭部。
+      fill("#ffdf9c");
+
+      ellipse(
+        0,
+        -28,
+        42,
+        42
+      );
+
+      // 眼睛。
+      fill("#433b75");
+
+      ellipse(
+        -9,
+        -31,
+        5,
+        7
+      );
+
+      ellipse(
+        9,
+        -31,
+        5,
+        7
+      );
+
+      // 身體。
+      fill("#e05b55");
+
+      rectMode(CENTER);
+
+      rect(
+        0,
+        20,
+        45,
+        70,
+        12
+      );
+
+      rectMode(CORNER);
+    }
+
+    /*
+      ============================================================
+      十五、管子
+      ============================================================
+    */
+
+    function drawPipe() {
+      // 第三關不顯示管子。
+      if (
+        !levelFinished ||
+        currentLevel >= 3
+      ) {
+        return;
+      }
+
+      // 取得管子圖片。
+      const pipeImage =
+        getImage("管子.png");
+
+      // 取得管子範圍。
+      const pipe =
+        getPipeBounds();
+
+      // 顯示管子圖片。
+      if (pipeImage) {
+        image(
+          pipeImage,
+          pipe.left,
+          pipe.top,
+          pipe.width,
+          pipe.height
+        );
+      } else {
+        // 備用管子。
+        push();
+
+        translate(
+          world.pipeX,
+          groundY
+        );
+
+        drawFallbackPipe();
+
+        pop();
+      }
+
+      /*
+        平常顯示管子提示。
+      */
+      if (
+        abs(
+          player.x - world.pipeX
+        ) < 500
+      ) {
+        drawPersistentTargetBubble(
+          world.pipeX,
+          pipe.top - 100,
+          "跳到管子頂端後，按 ↓ 往下鑽入"
+        );
+      }
+    }
+
+    /*
+      鑽入管子時的提示。
+    */
+    function drawPipePromptOnly() {
+      // 取得管子範圍。
+      const pipe =
+        getPipeBounds();
+
+      // 顯示鑽入提示。
+      if (
+        abs(
+          player.x - world.pipeX
+        ) < 500
+      ) {
+        drawPersistentTargetBubble(
+          world.pipeX,
+          pipe.top - 100,
+          "角色正在往下鑽入管子……"
+        );
+      }
+    }
+
+    function drawFallbackPipe() {
+      noStroke();
+
+      // 管子頂部。
+      const topY = -120;
+
+      // 管身。
+      fill("#38a852");
+
+      rect(
+        -45,
+        topY,
+        90,
+        120,
+        8
+      );
+
+      // 管口。
+      ellipse(
+        0,
+        topY,
+        90,
+        35
+      );
+
+      // 管口內部。
+      fill("#1c783d");
+
+      ellipse(
+        0,
+        topY,
+        62,
+        20
+      );
+    }
+
+    /*
+      ============================================================
+      十六、蛋糕
+      ============================================================
+    */
+
+    function drawCake() {
+      // 只有第三關完成題目後顯示。
+      if (
+        currentLevel !== 3 ||
+        !levelFinished
+      ) {
+        return;
+      }
+
+      // 取得蛋糕圖片。
+      const cake =
+        getImage("蛋糕.png");
+
+      // 蛋糕尺寸。
+      const cakeWidth = 150;
+      const cakeHeight = 130;
+
+      // 漂浮效果。
+      const floatY =
+        sin(gameTime * 0.08) * 10;
+
+      // 蛋糕左側。
+      const cakeLeft =
+        world.cakeX -
+        cakeWidth / 2;
+
+      // 蛋糕頂端。
+      const cakeTop =
+        groundY -
+        cakeHeight -
+        25 +
+        floatY;
+
+      // 顯示蛋糕。
+      if (cake) {
+        image(
+          cake,
+          cakeLeft,
+          cakeTop,
+          cakeWidth,
+          cakeHeight
+        );
+      } else {
+        // 備用蛋糕。
+        push();
+
+        translate(
+          world.cakeX,
+          groundY - 145
+        );
+
+        drawFallbackCake(floatY);
+
+        pop();
+      }
+
+      // 顯示提示。
+      if (
+        abs(
+          player.x - world.cakeX
+        ) < 500
+      ) {
+        drawPersistentTargetBubble(
+          world.cakeX,
+          cakeTop - 100,
+          "蛋糕在這裡！碰到蛋糕即可過關"
+        );
+      }
+    }
+
+    function drawFallbackCake(floatY) {
+      noStroke();
+
+      // 蛋糕。
+      fill("#fff2df");
+
+      rect(
+        -65,
+        -25 + floatY,
+        130,
+        55,
+        12
+      );
+
+      // 奶油。
+      fill("#ef6b8b");
+
+      rect(
+        -65,
+        -25 + floatY,
+        130,
+        16,
+        8
+      );
+
+      // 蠟燭。
+      fill("#ffd85e");
+
+      ellipse(
+        0,
+        -45 + floatY,
+        18,
+        28
+      );
+
+      // 火焰。
+      fill("#ff9c4a");
+
+      ellipse(
+        0,
+        -57 + floatY,
+        8,
+        12
+      );
+    }
+
+    /*
+      ============================================================
+      十七、關主與精靈
+      ============================================================
+    */
+
+    function drawGuardian() {
+      // 取得關主圖片。
+      const guardianFrame =
+        getGuardianFrame();
+
+      push();
+
+      // 關主位置。
+      translate(
+        world.guardianX,
+        groundY - 145
+      );
+
+      // 顯示關主。
+      if (guardianFrame) {
+        imageMode(CENTER);
+
+        image(
+          guardianFrame,
+          0,
+          65,
+          150,
+          170
+        );
+      } else {
+        drawFallbackGuardian();
+      }
+
+      pop();
+
+      // 恢復圖片模式。
+      imageMode(CORNER);
+
+      // 顯示關主提示。
+      if (
+        !levelFinished &&
+        abs(
+          player.x - world.guardianX
+        ) < 190
+      ) {
+        drawSpeechBubble(
+          world.guardianX - 20,
+          groundY - 270,
+          260,
+          75,
+          "靠近我來接受英文挑戰！"
+        );
+      }
+    }
+
+    function getGuardianFrame() {
+      // 完成題目後播放過關動畫。
+      const type =
+        levelFinished
+          ? "過關"
+          : "思考";
+
+      // 最大影格。
+      const max =
+        levelFinished
+          ? currentLevel === 1
+            ? 12
+            : currentLevel === 2
+              ? 7
+              : 2
+          : currentLevel === 1
+            ? 12
+            : currentLevel === 2
+              ? 5
+              : 6;
+
+      // 計算影格。
+      const index =
+        floor(gameTime / 7) %
+        (max + 1);
+
+      // 取得圖片。
+      return getImage(
+        `關卡/${currentLevel}/關主/${type}/${index}.png`
+      );
+    }
+
+    function drawFallbackGuardian() {
+      noStroke();
+
+      // 頭。
+      fill("#f3c892");
+
+      ellipse(
+        0,
+        30,
+        72,
+        72
+      );
+
+      // 身體。
+      fill("#673b76");
+
+      rectMode(CENTER);
+
+      rect(
+        0,
+        105,
+        95,
+        120,
+        20
+      );
+
+      rectMode(CORNER);
+
+      // 眼睛。
+      fill("#ffffff");
+
+      ellipse(
+        -17,
+        25,
+        9,
+        12
+      );
+
+      ellipse(
+        17,
+        25,
+        9,
+        12
+      );
+    }
+
+    function drawFairy() {
+      // 第二關精靈圖片較少。
+      const max =
+        currentLevel === 2
+          ? 3
+          : 7;
+
+      // 計算目前影格。
+      const index =
+        floor(gameTime / 8) %
+        (max + 1);
+
+      // 取得精靈圖片。
+      const fairy =
+        getImage(
+          `關卡/${currentLevel}/精靈/${index}.png`
+        );
+
+      push();
+
+      // 精靈位置。
+      translate(
+        world.fairyX,
+        groundY - 155
+      );
+
+      // 上下漂浮。
+      const floatY =
+        sin(gameTime * 0.06) * 8;
+
+      // 顯示精靈。
+      if (fairy) {
+        imageMode(CENTER);
+
+        image(
+          fairy,
+          0,
+          floatY,
+          100,
+          100
+        );
+      } else {
+        drawFallbackFairy(floatY);
+      }
+
+      pop();
+
+      // 恢復模式。
+      imageMode(CORNER);
+
+      // 顯示對話框。
+      if (
+        abs(
+          player.x - world.guardianX
+        ) < 250
+      ) {
+        drawSpeechBubble(
+          world.fairyX - 175,
+          groundY - 315,
+          250,
+          75,
+          levelFinished
+            ? "恭喜過關！繼續前進吧！"
+            : "需要提示時，可以按下小精靈提示。"
+        );
+      }
+    }
+
+    function drawFallbackFairy(floatY) {
+      noStroke();
+
+      // 身體。
+      fill("#fff3a6");
+
+      ellipse(
+        0,
+        floatY,
+        34,
+        45
+      );
+
+      // 翅膀。
+      fill("#8ee7ff");
+
+      ellipse(
+        -25,
+        floatY,
+        38,
+        22
+      );
+
+      ellipse(
+        25,
+        floatY,
+        38,
+        22
+      );
+
+      // 眼睛。
+      fill("#272448");
+
+      ellipse(
+        -7,
+        floatY - 5,
+        4,
+        6
+      );
+
+      ellipse(
+        7,
+        floatY - 5,
+        4,
+        6
+      );
+    }
+
+    /*
+      ============================================================
+      十八、對話框與 HUD
+      ============================================================
+    */
+
+    function drawSpeechBubble(
+      x,
+      y,
+      w,
+      h,
+      content
+    ) {
+      push();
+
+      // 白色背景。
+      fill(
+        255,
+        255,
+        255,
+        240
+      );
+
+      // 外框。
+      stroke("#4b356d");
+      strokeWeight(4);
+
+      // 圓角矩形。
+      rect(
+        x,
+        y,
+        w,
+        h,
+        18
+      );
+
+      // 文字。
+      noStroke();
+      fill("#352b59");
+      textAlign(
+        CENTER,
+        CENTER
+      );
+      textSize(16);
+      textWrap(WORD);
+
+      text(
+        content,
+        x + 12,
+        y + 10,
+        w - 24,
+        h - 20
+      );
+
+      pop();
+    }
+
+    function drawPersistentTargetBubble(
+      targetX,
+      targetY,
+      content
+    ) {
+      // 泡泡寬度。
+      const bubbleWidth = 310;
+
+      // 泡泡高度。
+      const bubbleHeight = 78;
+
+      // 泡泡 X 位置。
+      let bubbleX =
+        targetX -
+        bubbleWidth / 2;
+
+      // 防止超出左邊。
+      bubbleX =
+        max(20, bubbleX);
+
+      // 繪製提示泡泡。
+      drawSpeechBubble(
+        bubbleX,
+        targetY,
+        bubbleWidth,
+        bubbleHeight,
+        content
+      );
+    }
+
+    function drawHUD() {
+      push();
+
+      // HUD 背景。
+      fill(
+        25,
+        20,
+        60,
+        190
+      );
+
+      rect(
+        12,
+        12,
+        min(width - 24, 440),
+        92,
+        18
+      );
+
+      // HUD 文字。
+      fill("#ffffff");
+      textAlign(
+        LEFT,
+        TOP
+      );
+      textSize(18);
+
+      // 顯示關卡。
+      text(
+        `第 ${currentLevel} 關`,
+        28,
+        26
+      );
+
+      // 顯示生命。
+      text(
+        `生命：${"❤".repeat(lives)}${"♡".repeat(3 - lives)}`,
+        28,
+        53
+      );
+
+      // 顯示答題統計。
+      text(
+        `答對：${totalCorrect} / ${totalAnswered}`,
+        230,
+        26
+      );
+
+      // 顯示本關進度。
+      text(
+        `關主題目：${levelQuestionCount} / 2`,
+        230,
+        53
+      );
+
+      pop();
+    }
+
+    /*
+      ============================================================
+      十九、題目系統
+      ============================================================
+    */
+
+    function openQuestion() {
+      /*
+        如果所有題目都用完，
+        就不會重新抽取已使用的題目。
+      */
+      if (
+        levelQuestionCount >= 2 ||
+        unusedQuestions.length === 0
+      ) {
+        levelFinished = true;
+        return;
+      }
+
+      // 開啟答題狀態。
+      questionOpen = true;
+      gameState = "question";
+
+      /*
+        從未使用題目中取出一題。
+        shift() 會將該題從陣列移除，
+        因此本局不會再抽到相同題目。
+      */
+      currentQuestion =
+        unusedQuestions.shift();
+
+      // 顯示題目標題。
+      document
+        .getElementById("question-title")
+        .textContent =
+        `第 ${currentLevel} 關・第 ${levelQuestionCount + 1} 題`;
+
+      // 顯示題目內容。
+      document
+        .getElementById("question-text")
+        .textContent =
+        currentQuestion.q;
+
+      // 取得答案容器。
+      const answers =
+        document.getElementById("answers");
+
+      // 清空上一題的選項。
+      answers.innerHTML = "";
+
+      /*
+        建立四個選項按鈕。
+      */
+      currentQuestion.choices.forEach(
+        (choice, index) => {
+          const button =
+            document.createElement("button");
+
+          // 套用選項樣式。
+          button.className =
+            "answer-btn";
+
+          // 顯示選項。
+          button.textContent =
+            `${String.fromCharCode(65 + index)}. ${choice}`;
+
+          // 綁定點擊事件。
+          button.addEventListener(
+            "click",
+            () => answerQuestion(index)
+          );
+
+          // 加入答案容器。
+          answers.appendChild(button);
+        }
+      );
+
+      // 清除精靈提示。
+      document
+        .getElementById("hint-box")
+        .style.display = "none";
+
+      document
+        .getElementById("hint-box")
+        .textContent = "";
+
+      // 移除答錯紅色效果。
+      document
+        .getElementById("question-panel")
+        .classList.remove("wrong-answer");
+
+      // 顯示題目面板。
+      document
+        .getElementById("question-panel")
+        .style.display = "block";
+    }
+
+    /*
+      顯示英文與中文精靈提示。
+    */
+    function showHint() {
+      // 取得提示區域。
+      const hintBox =
+        document.getElementById("hint-box");
+
+      // 顯示英文與中文。
+      hintBox.innerHTML =
+        `<strong>小精靈英文提示：</strong><br>
+         ${currentQuestion.hintEnglish}<br><br>
+         <strong>中文說明：</strong><br>
+         ${currentQuestion.hintChinese}`;
+
+      // 顯示提示框。
+      hintBox.style.display = "block";
+
+      // 播放提示音效。
+      playHintSound();
+    }
+
+    function answerQuestion(index) {
+      // 沒有題目時停止。
+      if (!questionOpen) {
+        return;
+      }
+
+      // 玩家回答題數加一。
+      totalAnswered++;
+
+      /*
+        答對。
+      */
+      if (
+        index === currentQuestion.answer
+      ) {
+        // 答對數加一。
+        totalCorrect++;
+
+        // 本關進度加一。
+        levelQuestionCount++;
+
+        // 播放答對音效。
+        playCorrectSound();
+
+        // 顯示彩帶。
+        createConfetti();
+
+        // 關閉題目。
+        closeQuestion();
+
+        /*
+          完成本關兩題。
+        */
+        if (
+          levelQuestionCount >= 2
+        ) {
+          // 標示本關完成。
+          levelFinished = true;
+
+          // 建立煙火。
+          createFireworks();
+
+          // 顯示下一步提示。
+          showMessage(
+            currentLevel === 3
+              ? "第三關完成！請找到蛋糕！"
+              : "本關全部答對！請找到管子並按 ↓！"
+          );
+        } else {
+          // 顯示還有一題。
+          showMessage(
+            "答對了！還有一題！"
+          );
+        }
+      }
+
+      /*
+        答錯。
+      */
+      else {
+        // 扣一條生命。
+        lives--;
+
+        /*
+          啟動一秒特效。
+        */
+        effectType = "wrong";
+        effectTimer = 60;
+
+        // 播放答錯音效。
+        playWrongSound();
+
+        // 取得題目框。
+        const panel =
+          document.getElementById(
+            "question-panel"
+          );
+
+        // 題目框變紅。
+        panel.classList.add(
+          "wrong-answer"
+        );
+
+        // 題目框晃動。
+        panel.classList.add(
+          "shake"
+        );
+
+        // 顯示錯誤提示。
+        showMessage(
+          "答錯了！生命 -1，請再次回答。"
+        );
+
+        /*
+          一秒後清除答錯效果。
+        */
+        setTimeout(
+          () => {
+            effectTimer = 0;
+            effectType = "";
+
+            panel.classList.remove(
+              "wrong-answer"
+            );
+
+            panel.classList.remove(
+              "shake"
+            );
+          },
+          1000
+        );
+
+        /*
+          生命歸零時，
+          一秒後顯示挑戰失敗頁。
+        */
+        if (lives <= 0) {
+          setTimeout(
+            () => {
+              closeQuestion();
+              loseGame();
+            },
+            1000
+          );
+
+          return;
+        }
+
+        /*
+          一秒後重新出題。
+
+          注意：
+          這裡不會把 currentQuestion 放回題庫，
+          因此同一局不會再出現相同題目。
+        */
+        setTimeout(
+          () => {
+            closeQuestion();
+
+            setTimeout(
+              () => {
+                if (
+                  gameState === "playing" &&
+                  !levelFinished
+                ) {
+                  openQuestion();
+                }
+              },
+              100
+            );
+          },
+          1000
+        );
+      }
+    }
+
+    function closeQuestion() {
+      // 關閉答題狀態。
+      questionOpen = false;
+
+      // 回到遊戲狀態。
+      gameState = "playing";
+
+      // 移除紅色效果。
+      document
+        .getElementById("question-panel")
+        .classList.remove(
+          "wrong-answer"
+        );
+
+      // 移除晃動效果。
+      document
+        .getElementById("question-panel")
+        .classList.remove(
+          "shake"
+        );
+
+      // 隱藏題目框。
+      document
+        .getElementById("question-panel")
+        .style.display = "none";
+    }
+
+    /*
+      ============================================================
+      二十、管子與換關
+      ============================================================
+    */
+
+    function tryEnterPipe() {
+      /*
+        只要玩家在管子附近且高度合適，
+        就能被吸附至管子上並往下鑽。
+      */
+
+      // 條件不符合時停止。
+      if (
+        !levelFinished ||
+        questionOpen ||
+        currentLevel >= 3 ||
+        player.enteringPipe
+      ) {
+        return;
+      }
+
+      // 取得管子範圍。
+      const pipe =
+        getPipeBounds();
+
+      // 玩家中心。
+      const playerCenterX =
+        player.x +
+        player.width / 2;
+
+      // 玩家底部。
+      const playerBottom =
+        player.y +
+        player.height;
+
+      // 水平接近。
+      const nearPipe =
+        playerCenterX >
+          pipe.left - 40 &&
+        playerCenterX <
+          pipe.right + 40;
+
+      // 垂直接近。
+      const nearPipeTop =
+        playerBottom >= pipe.top - 45 &&
+        playerBottom <= pipe.top + 45;
+
+      /*
+        玩家在管子附近時，
+        自動吸附到管子頂端。
+      */
+      if (
+        (nearPipe && nearPipeTop) ||
+        player.onPipe
+      ) {
+        // X 置中。
+        player.x =
+          world.pipeX -
+          player.width / 2;
+
+        // Y 固定到管子頂端。
+        player.y =
+          pipe.top -
+          player.height;
+
+        // 開始鑽入。
+        startPipeEntry();
+
+        return;
+      }
+
+      // 不符合時顯示提示。
+      showMessage(
+        "請跳到管子頂端附近，再按 ↓ 往下鑽入。"
+      );
+    }
+
+    function nextLevel() {
+      // 關卡加一。
+      currentLevel++;
+
+      // 重設本關答題進度。
+      levelQuestionCount = 0;
+
+      // 新關卡尚未完成。
+      levelFinished = false;
+
+      // 攝影機回到起點。
+      cameraX = 0;
+
+      // 重設玩家。
+      resetPlayer();
+
+      // 重設遊戲時間。
+      gameTime = 0;
+
+      // 播放換關音效。
+      playLevelSound();
+
+      // 顯示提示。
+      showMessage(
+        currentLevel === 2
+          ? "第二關開始！找到第二位關主！"
+          : "第三關開始！找到最後的蛋糕！"
+      );
+    }
+
+    /*
+      ============================================================
+      二十一、成功與失敗
+      ============================================================
+    */
+
+    function winGame() {
+      // 設定成功狀態。
+      gameState = "win";
+
+      // 停止背景音樂。
+      stopBackgroundMusic();
+
+      // 成功標題。
+      document
+        .getElementById("end-title")
+        .textContent =
+        "恭喜過關！";
+
+      // 顯示統計。
+      document
+        .getElementById("end-result")
+        .innerHTML =
+        `你成功通過三位關主的考驗！<br>
+         本局共抽出 ${totalAnswered} 題，答對 ${totalCorrect} 題。<br>
+         很棒喔!繼續保持。`;
+
+      // 顯示成功頁。
+      document
+        .getElementById("end-screen")
+        .style.display = "flex";
+
+      // 播放煙火。
+      startEndFireworks();
+
+      // 播放成功音效。
+      playWinSound();
+    }
+
+    function loseGame() {
+      // 設定失敗狀態。
+      gameState = "lose";
+
+      // 停止背景音樂。
+      stopBackgroundMusic();
+
+      // 停止結束煙火。
+      stopEndFireworks();
+
+      // 失敗標題。
+      document
+        .getElementById("end-title")
+        .textContent =
+        "過關失敗";
+
+      // 顯示統計。
+      document
+        .getElementById("end-result")
+        .innerHTML =
+        `生命已用完。<br>
+         本局共抽出 ${totalAnswered} 題，答對 ${totalCorrect} 題。<br>
+        沒關係，可以再試一次!`;
+
+      // 顯示失敗頁。
+      document
+        .getElementById("end-screen")
+        .style.display = "flex";
+
+      // 播放失敗音效。
+      playLoseSound();
+    }
+
+    function showMessage(text) {
+      // 取得提示元素。
+      const message =
+        document.getElementById("message");
+
+      // 設定文字。
+      message.textContent = text;
+
+      // 顯示提示。
+      message.style.display = "block";
+
+      // 設定顯示時間。
+      messageTimer = 180;
+    }
+
+    /*
+      ============================================================
+      二十二、答錯特效
+      ============================================================
+    */
+
+    function drawEffects() {
+      // 一般提示時間到後隱藏。
+      if (
+        messageTimer <= 0
+      ) {
+        document
+          .getElementById("message")
+          .style.display = "none";
+      }
+
+      /*
+        答錯特效只在一秒內顯示。
+      */
+      if (
+        effectTimer > 0 &&
+        effectType === "wrong"
+      ) {
+        drawThunderEffect();
+      }
+
+      // 更新彩帶。
+      updateConfetti();
+
+      // 更新遊戲煙火。
+      updateFireworks();
+    }
+
+    function drawThunderEffect() {
+      /*
+        一秒內淡白色閃兩次。
+      */
+      const elapsed =
+        60 - effectTimer;
+
+      // 第一次閃光。
+      const flashOne =
+        elapsed >= 0 &&
+        elapsed < 8;
+
+      // 第二次閃光。
+      const flashTwo =
+        elapsed >= 25 &&
+        elapsed < 33;
+
+      // 閃光透明度。
+      const flashAlpha =
+        flashOne || flashTwo
+          ? 60
+          : 8;
+
+      push();
+
+      // 畫面白光。
+      noStroke();
+
+      fill(
+        255,
+        255,
+        255,
+        flashAlpha
+      );
+
+      rect(
+        0,
+        0,
+        width,
+        height
+      );
+
+      // 閃電 X 座標。
+      const lightningX =
+        width * 0.52;
+
+      // 閃電路徑。
+      const lightningPoints = [
+        {
+          x: lightningX - 20,
+          y: height * 0.06
+        },
+        {
+          x: lightningX + 5,
+          y: height * 0.20
+        },
+        {
+          x: lightningX - 18,
+          y: height * 0.34
+        },
+        {
+          x: lightningX + 17,
+          y: height * 0.48
+        },
+        {
+          x: lightningX - 4,
+          y: height * 0.65
+        },
+        {
+          x: lightningX + 5,
+          y: groundY - 5
+        }
+      ];
+
+      // 閃電外層。
+      noFill();
+
+      stroke(
+        210,
+        235,
+        255,
+        220
+      );
+
+      strokeWeight(13);
+
+      beginShape();
+
+      lightningPoints.forEach(
+        point => {
+          vertex(
+            point.x,
+            point.y
+          );
+        }
+      );
+
+      endShape();
+
+      // 閃電本體。
+      stroke(
+        255,
+        255,
+        255,
+        255
+      );
+
+      strokeWeight(5);
+
+      beginShape();
+
+      lightningPoints.forEach(
+        point => {
+          vertex(
+            point.x,
+            point.y
+          );
+        }
+      );
+
+      endShape();
+
+      // 地面光暈。
+      noStroke();
+
+      for (
+        let radius = 100;
+        radius >= 20;
+        radius -= 20
+      ) {
+        const alpha =
+          map(
+            radius,
+            100,
+            20,
+            15,
+            75
+          );
+
+        fill(
+          255,
+          255,
+          255,
+          alpha
+        );
+
+        ellipse(
+          lightningX + 5,
+          groundY - 5,
+          radius * 2,
+          radius * 0.42
+        );
+      }
+
+      // 地面放射線。
+      stroke(
+        255,
+        255,
+        255,
+        180
+      );
+
+      strokeWeight(3);
+
+      for (
+        let i = 0;
+        i < 12;
+        i++
+      ) {
+        const angle =
+          map(
+            i,
+            0,
+            12,
+            0,
+            TWO_PI
+          );
+
+        line(
+          lightningX + 5,
+          groundY - 5,
+          lightningX +
+            5 +
+            cos(angle) * 100,
+          groundY -
+            5 +
+            sin(angle) * 25
+        );
+      }
+
+      // 紅色叉叉。
+      noStroke();
+
+      fill(
+        241,
+        91,
+        98,
+        245
+      );
+
+      textAlign(
+        CENTER,
+        CENTER
+      );
+
+      textSize(100);
+
+      text(
+        "✕",
+        width / 2,
+        height / 2
+      );
+
+      pop();
+    }
+
+    /*
+      ============================================================
+      二十三、彩帶與煙火
+      ============================================================
+    */
+
+    function createConfetti() {
+      // 建立彩帶粒子。
+      for (
+        let i = 0;
+        i < 120;
+        i++
+      ) {
+        confetti.push({
+          x: random(width),
+          y: random(-100, 0),
+          vx: random(-2.5, 2.5),
+          vy: random(2, 6),
+          width: random(5, 12),
+          height: random(8, 20),
+          rotation: random(TWO_PI),
+          rotationSpeed: random(-0.15, 0.15),
+          color: random([
+            "#ff4d6d",
+            "#ffbe0b",
+            "#3a86ff",
+            "#06d6a0",
+            "#8338ec",
+            "#fb5607",
+            "#ffffff"
+          ]),
+          life: 180
+        });
+      }
+    }
+
+    function updateConfetti() {
+      // 從陣列尾端開始更新。
+      for (
+        let i = confetti.length - 1;
+        i >= 0;
+        i--
+      ) {
+        const c =
+          confetti[i];
+
+        // 更新位置。
+        c.x += c.vx;
+        c.y += c.vy;
+
+        // 套用重力。
+        c.vy += 0.05;
+
+        // 更新旋轉。
+        c.rotation +=
+          c.rotationSpeed;
+
+        // 減少生命。
+        c.life--;
+
+        push();
+
+        // 移動。
+        translate(
+          c.x,
+          c.y
+        );
+
+        // 旋轉。
+        rotate(c.rotation);
+
+        // 套用彩帶顏色。
+        fill(c.color);
+        noStroke();
+
+        // 畫彩帶。
+        rect(
+          -c.width / 2,
+          -c.height / 2,
+          c.width,
+          c.height,
+          2
+        );
+
+        pop();
+
+        // 移除死亡彩帶。
+        if (
+          c.life <= 0 ||
+          c.y > height + 40
+        ) {
+          confetti.splice(i, 1);
+        }
+      }
+    }
+
+    function createFireworks() {
+      // 建立遊戲內煙火。
+      for (
+        let i = 0;
+        i < 6;
+        i++
+      ) {
+        // 爆炸中心。
+        const centerX =
+          random(
+            width * 0.15,
+            width * 0.85
+          );
+
+        const centerY =
+          random(
+            height * 0.15,
+            height * 0.5
+          );
+
+        // 建立粒子。
+        for (
+          let j = 0;
+          j < 32;
+          j++
+        ) {
+          const angle =
+            random(TWO_PI);
+
+          const speed =
+            random(2, 6);
+
+          fireworks.push({
+            x: centerX,
+            y: centerY,
+            vx: cos(angle) * speed,
+            vy: sin(angle) * speed,
+            life: 110,
+            color: random([
+              "#ff006e",
+              "#ffbe0b",
+              "#3a86ff",
+              "#06d6a0",
+              "#8338ec",
+              "#ffffff",
+              "#fb5607"
+            ])
+          });
+        }
+      }
+    }
+
+    function updateFireworks() {
+      // 更新遊戲煙火。
+      for (
+        let i = fireworks.length - 1;
+        i >= 0;
+        i--
+      ) {
+        const f =
+          fireworks[i];
+
+        // 更新位置。
+        f.x += f.vx;
+        f.y += f.vy;
+
+        // 套用重力。
+        f.vy += 0.04;
+
+        // 減少生命。
+        f.life--;
+
+        push();
+
+        // 彩色粒子。
+        stroke(f.color);
+        strokeWeight(4);
+
+        point(
+          f.x,
+          f.y
+        );
+
+        pop();
+
+        // 清除死亡粒子。
+        if (
+          f.life <= 0
+        ) {
+          fireworks.splice(i, 1);
+        }
+      }
+    }
+
+    /*
+      ============================================================
+      二十四、結束畫面煙火
+      ============================================================
+    */
+
+    function resizeFireworksCanvas() {
+      // Canvas 尚未建立時停止。
+      if (
+        !fireworksCanvas ||
+        !fireworksContext
+      ) {
+        return;
+      }
+
+      // 使用視窗大小。
+      fireworksCanvas.width =
+        window.innerWidth;
+
+      fireworksCanvas.height =
+        window.innerHeight;
+    }
+
+    function startEndFireworks() {
+      // 調整尺寸。
+      resizeFireworksCanvas();
+
+      // 清除舊粒子。
+      endFireworks = [];
+
+      // 設定播放狀態。
+      endFireworksRunning = true;
+
+      // 建立第一組煙火。
+      createEndFireworkBurst();
+
+      // 啟動動畫。
+      requestAnimationFrame(
+        animateEndFireworks
+      );
+    }
+
+    function stopEndFireworks() {
+      // 停止播放。
+      endFireworksRunning = false;
+
+      // 清空陣列。
+      endFireworks = [];
+
+      // 清空畫布。
+      if (
+        fireworksContext &&
+        fireworksCanvas
+      ) {
+        fireworksContext.clearRect(
+          0,
+          0,
+          fireworksCanvas.width,
+          fireworksCanvas.height
+        );
+      }
+    }
+
+    function createEndFireworkBurst() {
+      // 沒有畫布時停止。
+      if (
+        !fireworksCanvas
+      ) {
+        return;
+      }
+
+      // 爆炸中心。
+      const centerX =
+        random(
+          fireworksCanvas.width * 0.15,
+          fireworksCanvas.width * 0.85
+        );
+
+      const centerY =
+        random(
+          fireworksCanvas.height * 0.12,
+          fireworksCanvas.height * 0.55
+        );
+
+      // 建立煙火粒子。
+      for (
+        let i = 0;
+        i < 38;
+        i++
+      ) {
+        const angle =
+          random(TWO_PI);
+
+        const speed =
+          random(1.5, 5.5);
+
+        endFireworks.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 90,
+          maxLife: 90,
+          color: random([
+            "#ff006e",
+            "#ffbe0b",
+            "#3a86ff",
+            "#06d6a0",
+            "#8338ec",
+            "#ffffff",
+            "#fb5607"
+          ])
+        });
+      }
+    }
+
+    function animateEndFireworks() {
+      // 不在成功畫面時停止。
+      if (
+        !endFireworksRunning
+      ) {
+        return;
+      }
+
+      // 清除上一幀。
+      fireworksContext.clearRect(
+        0,
+        0,
+        fireworksCanvas.width,
+        fireworksCanvas.height
+      );
+
+      // 隨機建立新煙火。
+      if (
+        Math.random() < 0.035
+      ) {
+        createEndFireworkBurst();
+      }
+
+      // 更新所有粒子。
+      for (
+        let i = endFireworks.length - 1;
+        i >= 0;
+        i--
+      ) {
+        const f =
+          endFireworks[i];
+
+        // 更新位置。
+        f.x += f.vx;
+        f.y += f.vy;
+
+        // 重力。
+        f.vy += 0.035;
+
+        // 減少生命。
+        f.life--;
+
+        // 計算透明度。
+        const alpha =
+          Math.max(
+            0,
+            f.life / f.maxLife
+          );
+
+        // 儲存 Canvas 狀態。
+        fireworksContext.save();
+
+        // 設定透明度。
+        fireworksContext.globalAlpha =
+          alpha;
+
+        // 設定顏色。
+        fireworksContext.fillStyle =
+          f.color;
+
+        // 畫亮點。
+        fireworksContext.beginPath();
+
+        fireworksContext.arc(
+          f.x,
+          f.y,
+          3.5,
+          0,
+          Math.PI * 2
+        );
+
+        fireworksContext.fill();
+
+        // 畫光暈。
+        fireworksContext.globalAlpha =
+          alpha * 0.25;
+
+        fireworksContext.beginPath();
+
+        fireworksContext.arc(
+          f.x,
+          f.y,
+          11,
+          0,
+          Math.PI * 2
+        );
+
+        fireworksContext.fill();
+
+        // 還原狀態。
+        fireworksContext.restore();
+
+        // 移除死亡粒子。
+        if (
+          f.life <= 0
+        ) {
+          endFireworks.splice(i, 1);
+        }
+      }
+
+      // 下一幀繼續。
+      requestAnimationFrame(
+        animateEndFireworks
+      );
+    }
+
+    /*
+      ============================================================
+      二十五、音效
+      ============================================================
+    */
+
+    function ensureAudio() {
+      // 建立 Web Audio。
+      if (!audioContext) {
+        try {
+          audioContext =
+            new (
+              window.AudioContext ||
+              window.webkitAudioContext
+            )();
+
+          audioReady = true;
+        } catch (error) {
+          audioContext = null;
+          audioReady = false;
+        }
+      }
+
+      // 恢復暫停的音效。
+      if (
+        audioContext &&
+        audioContext.state === "suspended"
+      ) {
+        audioContext.resume();
+      }
+    }
+
+    function playTone(
+      frequency,
+      duration,
+      type = "sine",
+      volume = 0.12,
+      slideTo = null
+    ) {
+      // 音效不可用時停止。
+      if (
+        !audioContext ||
+        !audioReady ||
+        soundVolume <= 0
+      ) {
+        return;
+      }
+
+      // 建立振盪器。
+      const oscillator =
+        audioContext.createOscillator();
+
+      // 建立音量控制器。
+      const gain =
+        audioContext.createGain();
+
+      // 目前音效時間。
+      const now =
+        audioContext.currentTime;
+
+      // 設定音色。
+      oscillator.type = type;
+
+      // 設定起始頻率。
+      oscillator.frequency.setValueAtTime(
+        frequency,
+        now
+      );
+
+      // 設定滑音。
+      if (
+        slideTo !== null
+      ) {
+        oscillator.frequency.exponentialRampToValueAtTime(
+          slideTo,
+          now + duration
+        );
+      }
+
+      // 設定音量。
+      gain.gain.setValueAtTime(
+        soundVolume * volume,
+        now
+      );
+
+      // 讓音量淡出。
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + duration
+      );
+
+      // 連接聲音節點。
+      oscillator.connect(gain);
+      gain.connect(
+        audioContext.destination
+      );
+
+      // 開始播放。
+      oscillator.start(now);
+
+      // 停止播放。
+      oscillator.stop(
+        now + duration + 0.03
+      );
+    }
+
+    function startBackgroundMusic() {
+      // 如果已經播放，不重複建立。
+      if (
+        musicPlaying
+      ) {
+        return;
+      }
+
+      // 啟用音效。
+      ensureAudio();
+
+      // 音效不可用時停止。
+      if (
+        !audioContext ||
+        !audioReady
+      ) {
+        return;
+      }
+
+      // 設定播放狀態。
+      musicPlaying = true;
+
+      // 播放一段旋律。
+      const playMusicPhrase = () => {
+        // 停止後不播放。
+        if (!musicPlaying) {
+          return;
+        }
+
+        // 背景旋律音符。
+        const notes = [
+          261.63,
+          329.63,
+          392.0,
+          329.63,
+          293.66,
+          349.23,
+          440.0,
+          349.23
+        ];
+
+        // 依序播放音符。
+        notes.forEach(
+          (note, index) => {
+            setTimeout(
+              () => {
+                if (musicPlaying) {
+                  playTone(
+                    note,
+                    0.18,
+                    "triangle",
+                    0.035
+                  );
+                }
+              },
+              index * 230
+            );
+          }
+        );
+      };
+
+      // 立即播放。
+      playMusicPhrase();
+
+      // 循環播放。
+      musicTimer = setInterval(
+        playMusicPhrase,
+        1840
+      );
+    }
+
+    function stopBackgroundMusic() {
+      // 停止播放。
+      musicPlaying = false;
+
+      // 清除音樂計時器。
+      if (
+        musicTimer
+      ) {
+        clearInterval(
+          musicTimer
+        );
+
+        musicTimer = null;
+      }
+    }
+
+    function playCorrectSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 答對音符一。
+      playTone(
+        523.25,
+        0.12,
+        "sine",
+        0.15,
+        659.25
+      );
+
+      // 答對音符二。
+      setTimeout(
+        () => {
+          playTone(
+            659.25,
+            0.12,
+            "sine",
+            0.15,
+            783.99
+          );
+        },
+        100
+      );
+
+      // 答對音符三。
+      setTimeout(
+        () => {
+          playTone(
+            783.99,
+            0.2,
+            "sine",
+            0.18,
+            1046.5
+          );
+        },
+        200
+      );
+    }
+
+    function playWrongSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 錯誤下降音。
+      playTone(
+        320,
+        0.35,
+        "sawtooth",
+        0.16,
+        90
+      );
+
+      // 低沉音。
+      setTimeout(
+        () => {
+          playTone(
+            100,
+            0.22,
+            "square",
+            0.1,
+            55
+          );
+        },
+        180
+      );
+    }
+
+    function playHintSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 精靈提示音。
+      playTone(
+        660,
+        0.12,
+        "sine",
+        0.1,
+        880
+      );
+    }
+
+    function playPipeLandSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 踩上管子音效。
+      playTone(
+        330,
+        0.1,
+        "triangle",
+        0.12,
+        440
+      );
+    }
+
+    function playPipeSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 鑽入管子音效。
+      playTone(
+        220,
+        0.25,
+        "triangle",
+        0.13,
+        660
+      );
+    }
+
+    function playLevelSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 換關音效。
+      playTone(
+        392,
+        0.12,
+        "triangle",
+        0.12,
+        523.25
+      );
+
+      setTimeout(
+        () => {
+          playTone(
+            523.25,
+            0.16,
+            "triangle",
+            0.12,
+            783.99
+          );
+        },
+        130
+      );
+    }
+
+    function playWinSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 成功音階。
+      const notes = [
+        523.25,
+        659.25,
+        783.99,
+        1046.5,
+        1318.51
+      ];
+
+      // 依序播放。
+      notes.forEach(
+        (note, index) => {
+          setTimeout(
+            () => {
+              playTone(
+                note,
+                0.2,
+                "sine",
+                0.16
+              );
+            },
+            index * 130
+          );
+        }
+      );
+    }
+
+    function playLoseSound() {
+      // 啟用音效。
+      ensureAudio();
+
+      // 失敗音效第一段。
+      playTone(
+        440,
+        0.35,
+        "sawtooth",
+        0.14,
+        220
+      );
+
+      // 失敗音效第二段。
+      setTimeout(
+        () => {
+          playTone(
+            330,
+            0.4,
+            "sawtooth",
+            0.15,
+            110
+          );
+        },
+        360
+      );
+
+      // 失敗音效結尾。
+      setTimeout(
+        () => {
+          playTone(
+            110,
+            0.7,
+            "triangle",
+            0.18,
+            55
+          );
+        },
+        760
+      );
+    }
+
+    /*
+      ============================================================
+      二十六、題目洗牌
+      ============================================================
+    */
+
+    function shuffle(array) {
+      /*
+        Fisher-Yates 洗牌演算法。
+        每局開始時會呼叫一次，
+        讓題目順序隨機。
+      */
+      for (
+        let i = array.length - 1;
+        i > 0;
+        i--
+      ) {
+        const j =
+          floor(
+            random(i + 1)
+          );
+
+        // 交換元素。
+        [
+          array[i],
+          array[j]
+        ] = [
+          array[j],
+          array[i]
+        ];
+      }
+
+      // 回傳洗牌後的陣列。
+      return array;
+    }
+  </script>
+</body>
+</html>
