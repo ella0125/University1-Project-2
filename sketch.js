@@ -38,9 +38,7 @@
     endFireworksRunning: false,
 
     imageCache: {},
-
-    mobileControlsVisible: false,
-    htmlEventsBound: false
+    mobileControlsVisible: false
   };
 
   const player = {
@@ -70,7 +68,6 @@
   };
 
   const keys = Object.create(null);
-
   let keyboardInputBound = false;
 
   let soundVolume = 0.5;
@@ -78,6 +75,24 @@
   let audioReady = false;
   let musicTimer = null;
   let musicPlaying = false;
+
+  window.startP5Game = function () {
+    if (!p5Instance) {
+      createP5Game();
+      return;
+    }
+
+    resetP5GameState();
+    startP5GameState();
+  };
+
+  window.resetP5Game = function () {
+    resetP5GameState();
+
+    if (p5Instance) {
+      p5Instance.loop();
+    }
+  };
 
   function getHealth() {
     if (!window.gameData) {
@@ -115,24 +130,6 @@
       );
   }
 
-  window.startP5Game = function () {
-    if (!p5Instance) {
-      createP5Game();
-      return;
-    }
-
-    resetP5GameState();
-    startP5GameState();
-  };
-
-  window.resetP5Game = function () {
-    resetP5GameState();
-
-    if (p5Instance) {
-      p5Instance.loop();
-    }
-  };
-
   function createP5Game() {
     bindGlobalKeyboardEvents();
 
@@ -164,9 +161,7 @@
 
           setupP5HtmlEvents();
           setupFireworksCanvas();
-
           resetP5GameState();
-
           loadQuestionsFromCSV();
         };
 
@@ -184,10 +179,8 @@
             game.state === "question"
           ) {
             /*
-              修改：
-              題目開啟時也持續更新角色。
-              原本 question 狀態沒有呼叫 updateGame，
-              所以手機按鍵與電腦鍵盤都無法移動。
+              題目開啟後仍然更新角色，
+              讓手機可以移動角色查看兩個對話框。
             */
             updateGame(p);
             drawGame(p);
@@ -588,9 +581,7 @@
   }
 
   function preloadImages(p) {
-    const imagePaths = [];
-
-    imagePaths.push(
+    const imagePaths = [
       "背景一.png",
       "背景二.png",
       "背景三.png",
@@ -598,7 +589,7 @@
       "管子.png",
       "管子2.png",
       "蛋糕.png"
-    );
+    ];
 
     for (
       let i = 0;
@@ -929,7 +920,6 @@
     resetPlayerState();
 
     closeAllP5Dialogs();
-
     stopEndFireworks();
 
     if (
@@ -1349,10 +1339,6 @@
       game.effectType = "";
     }
 
-    /*
-      題目開啟時仍更新角色與相機，
-      但禁止自動再次開啟新題目。
-    */
     updatePlayer(p);
 
     if (
@@ -1435,10 +1421,6 @@
         32
       );
 
-    /*
-      題目開啟時仍可移動，
-      但禁止在題目中進入管子。
-    */
     if (
       down &&
       game.state === "playing" &&
@@ -3037,10 +3019,8 @@
   }
 
   /*
-    修改：
-    對話框使用相對於角色的螢幕位置。
-    角色移動時，兩個對話框會跟著畫面一起移動，
-    手機可以把它們分開。
+    題目提示使用與電腦相同的世界座標方式。
+    對話框會跟著關主、精靈和攝影機移動。
   */
   function syncQuestionOverlays() {
     const guardianDialog =
@@ -3734,41 +3714,33 @@
         x: p.random(
           p.width
         ),
-
         y: p.random(
           -100,
           0
         ),
-
         vx: p.random(
           -2.5,
           2.5
         ),
-
         vy: p.random(
           2,
           6
         ),
-
         width: p.random(
           5,
           12
         ),
-
         height: p.random(
           8,
           20
         ),
-
         rotation: p.random(
           p.TWO_PI
         ),
-
         rotationSpeed: p.random(
           -0.15,
           0.15
         ),
-
         color: p.random([
           "#ff4d6d",
           "#ffbe0b",
@@ -3778,7 +3750,6 @@
           "#fb5607",
           "#ffffff"
         ]),
-
         life: 180
       });
     }
@@ -3946,22 +3917,65 @@
     }
   }
 
+  /*
+    結束煙火畫布初始化。
+  */
   function setupFireworksCanvas() {
-    game.fireworksCanvas =
+    let fireworksCanvas =
       document.getElementById(
         "fireworks-layer"
       );
 
     if (
-      game.fireworksCanvas
+      !fireworksCanvas
     ) {
-      game.fireworksContext =
-        game.fireworksCanvas.getContext(
-          "2d"
+      fireworksCanvas =
+        document.createElement(
+          "canvas"
         );
 
-      resizeFireworksCanvas();
+      fireworksCanvas.id =
+        "fireworks-layer";
+
+      const endingScreen =
+        document.getElementById(
+          "ending-screen"
+        );
+
+      if (
+        endingScreen
+      ) {
+        endingScreen.insertBefore(
+          fireworksCanvas,
+          endingScreen.firstChild
+        );
+      }
     }
+
+    game.fireworksCanvas =
+      fireworksCanvas;
+
+    game.fireworksContext =
+      fireworksCanvas.getContext(
+        "2d"
+      );
+
+    fireworksCanvas.style.position =
+      "absolute";
+
+    fireworksCanvas.style.inset =
+      "0";
+
+    fireworksCanvas.style.zIndex =
+      "1";
+
+    fireworksCanvas.style.display =
+      "block";
+
+    fireworksCanvas.style.pointerEvents =
+      "none";
+
+    resizeFireworksCanvas();
   }
 
   function resizeFireworksCanvas() {
@@ -3979,7 +3993,39 @@
       window.innerHeight;
   }
 
+  /*
+    成功結局煙火。
+  */
   function startEndFireworks() {
+    const endingScreen =
+      document.getElementById(
+        "ending-screen"
+      );
+
+    if (
+      !endingScreen
+    ) {
+      return;
+    }
+
+    setupFireworksCanvas();
+
+    endingScreen.style.display =
+      "flex";
+
+    endingScreen.classList.add(
+      "active"
+    );
+
+    game.fireworksCanvas.style.display =
+      "block";
+
+    game.fireworksCanvas.style.visibility =
+      "visible";
+
+    game.fireworksCanvas.style.opacity =
+      "1";
+
     resizeFireworksCanvas();
 
     game.endFireworks = [];
@@ -4032,7 +4078,7 @@
 
     for (
       let i = 0;
-      i < 38;
+      i < 44;
       i++
     ) {
       const angle =
@@ -4051,8 +4097,8 @@
         y: centerY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        life: 90,
-        maxLife: 90,
+        life: 100,
+        maxLife: 100,
         color: [
           "#ff006e",
           "#ffbe0b",
@@ -4097,8 +4143,11 @@
       canvas.height
     );
 
+    context.globalCompositeOperation =
+      "source-over";
+
     if (
-      Math.random() < 0.035
+      Math.random() < 0.045
     ) {
       createEndFireworkBurst();
     }
@@ -4126,7 +4175,7 @@
         Math.max(
           0,
           firework.life /
-            firework.maxLife
+          firework.maxLife
         );
 
       context.save();
@@ -4142,7 +4191,7 @@
       context.arc(
         firework.x,
         firework.y,
-        3.5,
+        4,
         0,
         Math.PI * 2
       );
@@ -4157,7 +4206,7 @@
       context.arc(
         firework.x,
         firework.y,
-        11,
+        13,
         0,
         Math.PI * 2
       );

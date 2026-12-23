@@ -578,12 +578,6 @@
       pointer-events: none;
     }
 
-    /*
-      結局畫面圖層修正：
-      - 背景在最底層
-      - 煙火在中間
-      - 文字卡片在最上層
-    */
     #ending-screen {
       position: absolute;
       inset: 0;
@@ -634,25 +628,20 @@
         grid-template-columns: 1fr;
       }
 
+      /*
+        手機版維持與電腦相同的世界座標定位，
+        只限制寬度，避免對話框被強制固定到同一位置。
+      */
       #guardian-dialog {
-        position: fixed;
-        top: 11vh !important;
-        left: 50% !important;
-        width: min(92vw, 360px);
-        max-height: 53vh;
-        min-height: 0;
+        width: min(88vw, 340px);
+        max-height: 58vh;
         overflow-y: auto;
-        transform: translateX(-50%);
       }
 
       #fairy-dialog {
-        position: fixed;
-        top: auto !important;
-        bottom: 24vh !important;
-        left: 50% !important;
-        width: min(88vw, 320px);
-        min-height: 0;
-        transform: translateX(-50%);
+        width: min(72vw, 270px);
+        max-height: 32vh;
+        overflow-y: auto;
       }
 
       #three-status {
@@ -703,12 +692,11 @@
 
     @media (max-height: 620px) and (max-width: 640px) {
       #guardian-dialog {
-        top: 7vh !important;
-        max-height: 48vh;
+        max-height: 50vh;
       }
 
       #fairy-dialog {
-        bottom: 22vh !important;
+        max-height: 28vh;
       }
 
       .control-group {
@@ -1017,6 +1005,18 @@
           document
             .getElementById("mobile-controls")
             .classList.remove("show");
+        }
+
+        if (
+          nextState === "ending"
+        ) {
+          const endingScreen =
+            document.getElementById(
+              "ending-screen"
+            );
+
+          endingScreen.style.display =
+            "flex";
         }
       };
 
