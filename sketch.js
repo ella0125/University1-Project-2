@@ -77,6 +77,8 @@
   let musicPlaying = false;
 
   window.startP5Game = function () {
+    clearEndingScreen();
+
     if (!p5Instance) {
       createP5Game();
       return;
@@ -87,12 +89,93 @@
   };
 
   window.resetP5Game = function () {
+    /*
+      修正：
+      重設 p5 遊戲時同步清除上一局結局畫面、
+      煙火與所有 HTML 覆蓋介面。
+    */
+    clearEndingScreen();
     resetP5GameState();
 
     if (p5Instance) {
       p5Instance.loop();
     }
   };
+
+  function clearEndingScreen() {
+    const endingScreen =
+      document.getElementById(
+        "ending-screen"
+      );
+
+    if (
+      endingScreen
+    ) {
+      endingScreen.classList.remove(
+        "active"
+      );
+
+      endingScreen.style.display =
+        "none";
+    }
+
+    const endingTitle =
+      document.getElementById(
+        "ending-title"
+      );
+
+    const endingResult =
+      document.getElementById(
+        "ending-result"
+      );
+
+    if (
+      endingTitle
+    ) {
+      endingTitle.textContent =
+        "恭喜過關！";
+    }
+
+    if (
+      endingResult
+    ) {
+      endingResult.innerHTML =
+        "";
+    }
+
+    stopEndFireworks();
+
+    const canvas =
+      document.getElementById(
+        "fireworks-layer"
+      );
+
+    if (
+      canvas
+    ) {
+      canvas.style.display =
+        "none";
+
+      canvas.style.visibility =
+        "hidden";
+
+      const context =
+        canvas.getContext(
+          "2d"
+        );
+
+      if (
+        context
+      ) {
+        context.clearRect(
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+      }
+    }
+  }
 
   function getHealth() {
     if (!window.gameData) {
@@ -103,7 +186,8 @@
       typeof window.gameData.health !== "number" ||
       Number.isNaN(window.gameData.health)
     ) {
-      window.gameData.health = 5;
+      window.gameData.health =
+        5;
     }
 
     return Math.max(
@@ -133,120 +217,128 @@
   function createP5Game() {
     bindGlobalKeyboardEvents();
 
-    p5Instance = new p5(
-      function (p) {
-        p.preload = function () {
-          preloadImages(p);
-        };
+    p5Instance =
+      new p5(
+        function (p) {
+          p.preload =
+            function () {
+              preloadImages(p);
+            };
 
-        p.setup = function () {
-          const canvas =
-            p.createCanvas(
-              window.innerWidth,
-              window.innerHeight
-            );
+          p.setup =
+            function () {
+              const canvas =
+                p.createCanvas(
+                  window.innerWidth,
+                  window.innerHeight
+                );
 
-          canvas.parent(
-            "p5-container"
-          );
+              canvas.parent(
+                "p5-container"
+              );
 
-          p.pixelDensity(1);
+              p.pixelDensity(1);
 
-          p.textFont(
-            "Arial, Microsoft JhengHei, sans-serif"
-          );
+              p.textFont(
+                "Arial, Microsoft JhengHei, sans-serif"
+              );
 
-          game.groundY =
-            p.height * 0.78;
+              game.groundY =
+                p.height * 0.78;
 
-          setupP5HtmlEvents();
-          setupFireworksCanvas();
-          resetP5GameState();
-          loadQuestionsFromCSV();
-        };
+              setupP5HtmlEvents();
+              setupFireworksCanvas();
+              resetP5GameState();
+              loadQuestionsFromCSV();
+            };
 
-        p.draw = function () {
-          if (
-            window.gameState !== "platform"
-          ) {
-            return;
-          }
+          p.draw =
+            function () {
+              if (
+                window.gameState !==
+                "platform"
+              ) {
+                return;
+              }
 
-          game.gameTime++;
+              game.gameTime++;
 
-          if (
-            game.state === "playing" ||
-            game.state === "question"
-          ) {
-            /*
-              題目開啟後仍然更新角色，
-              讓手機可以移動角色查看兩個對話框。
-            */
-            updateGame(p);
-            drawGame(p);
-          } else if (
-            game.state === "idle"
-          ) {
-            drawWaitingScreen(p);
-          }
+              if (
+                game.state === "playing" ||
+                game.state === "question"
+              ) {
+                updateGame(p);
+                drawGame(p);
+              } else if (
+                game.state === "idle"
+              ) {
+                drawWaitingScreen(p);
+              }
 
-          drawEffects(p);
-        };
+              drawEffects(p);
+            };
 
-        p.windowResized = function () {
-          p.resizeCanvas(
-            window.innerWidth,
-            window.innerHeight
-          );
+          p.windowResized =
+            function () {
+              p.resizeCanvas(
+                window.innerWidth,
+                window.innerHeight
+              );
 
-          game.groundY =
-            p.height * 0.78;
+              game.groundY =
+                p.height * 0.78;
 
-          if (
-            player.onGround &&
-            !player.onPipe
-          ) {
-            player.y =
-              game.groundY -
-              player.height;
-          }
+              if (
+                player.onGround &&
+                !player.onPipe
+              ) {
+                player.y =
+                  game.groundY -
+                  player.height;
+              }
 
-          resizeFireworksCanvas();
-        };
+              resizeFireworksCanvas();
+            };
 
-        p.keyPressed = function () {
-          ensureAudio();
+          p.keyPressed =
+            function () {
+              ensureAudio();
 
-          if (
-            isMovementKey(
-              p.keyCode,
-              p.key
-            )
-          ) {
-            return false;
-          }
+              if (
+                isMovementKey(
+                  p.keyCode,
+                  p.key
+                )
+              ) {
+                return false;
+              }
 
-          return true;
-        };
+              return true;
+            };
 
-        p.keyReleased = function () {
-          return false;
-        };
+          p.keyReleased =
+            function () {
+              return false;
+            };
 
-        p.mousePressed = function () {
-          ensureAudio();
-        };
-      },
-      document.createElement("div")
-    );
+          p.mousePressed =
+            function () {
+              ensureAudio();
+            };
+        },
+        document.createElement("div")
+      );
   }
 
   function bindGlobalKeyboardEvents() {
-    if (keyboardInputBound) {
+    if (
+      keyboardInputBound
+    ) {
       return;
     }
 
-    keyboardInputBound = true;
+    keyboardInputBound =
+      true;
 
     window.addEventListener(
       "keydown",
@@ -258,21 +350,30 @@
           event.key || "";
 
         const keyCode =
-          typeof event.keyCode === "number"
+          typeof event.keyCode ===
+          "number"
             ? event.keyCode
             : 0;
 
-        keys[code] = true;
-        keys[key] = true;
-        keys[keyCode] = true;
+        keys[code] =
+          true;
+
+        keys[key] =
+          true;
+
+        keys[keyCode] =
+          true;
 
         if (
           code === "ArrowLeft" ||
           key === "ArrowLeft" ||
           keyCode === 37
         ) {
-          keys.ArrowLeft = true;
-          keys[37] = true;
+          keys.ArrowLeft =
+            true;
+
+          keys[37] =
+            true;
         }
 
         if (
@@ -280,8 +381,11 @@
           key === "ArrowRight" ||
           keyCode === 39
         ) {
-          keys.ArrowRight = true;
-          keys[39] = true;
+          keys.ArrowRight =
+            true;
+
+          keys[39] =
+            true;
         }
 
         if (
@@ -289,8 +393,11 @@
           key === "ArrowUp" ||
           keyCode === 38
         ) {
-          keys.ArrowUp = true;
-          keys[38] = true;
+          keys.ArrowUp =
+            true;
+
+          keys[38] =
+            true;
         }
 
         if (
@@ -298,8 +405,11 @@
           key === "ArrowDown" ||
           keyCode === 40
         ) {
-          keys.ArrowDown = true;
-          keys[40] = true;
+          keys.ArrowDown =
+            true;
+
+          keys[40] =
+            true;
         }
 
         if (
@@ -308,10 +418,17 @@
           key === "A" ||
           keyCode === 65
         ) {
-          keys.KeyA = true;
-          keys.a = true;
-          keys.A = true;
-          keys[65] = true;
+          keys.KeyA =
+            true;
+
+          keys.a =
+            true;
+
+          keys.A =
+            true;
+
+          keys[65] =
+            true;
         }
 
         if (
@@ -320,10 +437,17 @@
           key === "D" ||
           keyCode === 68
         ) {
-          keys.KeyD = true;
-          keys.d = true;
-          keys.D = true;
-          keys[68] = true;
+          keys.KeyD =
+            true;
+
+          keys.d =
+            true;
+
+          keys.D =
+            true;
+
+          keys[68] =
+            true;
         }
 
         if (
@@ -332,10 +456,17 @@
           key === "W" ||
           keyCode === 87
         ) {
-          keys.KeyW = true;
-          keys.w = true;
-          keys.W = true;
-          keys[87] = true;
+          keys.KeyW =
+            true;
+
+          keys.w =
+            true;
+
+          keys.W =
+            true;
+
+          keys[87] =
+            true;
         }
 
         if (
@@ -344,10 +475,17 @@
           key === "S" ||
           keyCode === 83
         ) {
-          keys.KeyS = true;
-          keys.s = true;
-          keys.S = true;
-          keys[83] = true;
+          keys.KeyS =
+            true;
+
+          keys.s =
+            true;
+
+          keys.S =
+            true;
+
+          keys[83] =
+            true;
         }
 
         if (
@@ -355,8 +493,11 @@
           key === " " ||
           keyCode === 32
         ) {
-          keys.Space = true;
-          keys[32] = true;
+          keys.Space =
+            true;
+
+          keys[32] =
+            true;
         }
 
         ensureAudio();
@@ -403,21 +544,30 @@
           event.key || "";
 
         const keyCode =
-          typeof event.keyCode === "number"
+          typeof event.keyCode ===
+          "number"
             ? event.keyCode
             : 0;
 
-        keys[code] = false;
-        keys[key] = false;
-        keys[keyCode] = false;
+        keys[code] =
+          false;
+
+        keys[key] =
+          false;
+
+        keys[keyCode] =
+          false;
 
         if (
           code === "ArrowLeft" ||
           key === "ArrowLeft" ||
           keyCode === 37
         ) {
-          keys.ArrowLeft = false;
-          keys[37] = false;
+          keys.ArrowLeft =
+            false;
+
+          keys[37] =
+            false;
         }
 
         if (
@@ -425,8 +575,11 @@
           key === "ArrowRight" ||
           keyCode === 39
         ) {
-          keys.ArrowRight = false;
-          keys[39] = false;
+          keys.ArrowRight =
+            false;
+
+          keys[39] =
+            false;
         }
 
         if (
@@ -434,8 +587,11 @@
           key === "ArrowUp" ||
           keyCode === 38
         ) {
-          keys.ArrowUp = false;
-          keys[38] = false;
+          keys.ArrowUp =
+            false;
+
+          keys[38] =
+            false;
         }
 
         if (
@@ -443,8 +599,11 @@
           key === "ArrowDown" ||
           keyCode === 40
         ) {
-          keys.ArrowDown = false;
-          keys[40] = false;
+          keys.ArrowDown =
+            false;
+
+          keys[40] =
+            false;
         }
 
         if (
@@ -453,10 +612,17 @@
           key === "A" ||
           keyCode === 65
         ) {
-          keys.KeyA = false;
-          keys.a = false;
-          keys.A = false;
-          keys[65] = false;
+          keys.KeyA =
+            false;
+
+          keys.a =
+            false;
+
+          keys.A =
+            false;
+
+          keys[65] =
+            false;
         }
 
         if (
@@ -465,10 +631,17 @@
           key === "D" ||
           keyCode === 68
         ) {
-          keys.KeyD = false;
-          keys.d = false;
-          keys.D = false;
-          keys[68] = false;
+          keys.KeyD =
+            false;
+
+          keys.d =
+            false;
+
+          keys.D =
+            false;
+
+          keys[68] =
+            false;
         }
 
         if (
@@ -477,10 +650,17 @@
           key === "W" ||
           keyCode === 87
         ) {
-          keys.KeyW = false;
-          keys.w = false;
-          keys.W = false;
-          keys[87] = false;
+          keys.KeyW =
+            false;
+
+          keys.w =
+            false;
+
+          keys.W =
+            false;
+
+          keys[87] =
+            false;
         }
 
         if (
@@ -489,10 +669,17 @@
           key === "S" ||
           keyCode === 83
         ) {
-          keys.KeyS = false;
-          keys.s = false;
-          keys.S = false;
-          keys[83] = false;
+          keys.KeyS =
+            false;
+
+          keys.s =
+            false;
+
+          keys.S =
+            false;
+
+          keys[83] =
+            false;
         }
 
         if (
@@ -500,8 +687,11 @@
           key === " " ||
           keyCode === 32
         ) {
-          keys.Space = false;
-          keys[32] = false;
+          keys.Space =
+            false;
+
+          keys[32] =
+            false;
         }
       },
       {
@@ -531,7 +721,8 @@
       keys
     ).forEach(
       function (key) {
-        keys[key] = false;
+        keys[key] =
+          false;
       }
     );
   }
@@ -551,7 +742,9 @@
       68,
       83,
       87
-    ].includes(keyCode) ||
+    ].includes(
+      keyCode
+    ) ||
     [
       "ArrowLeft",
       "ArrowRight",
@@ -566,7 +759,9 @@
       "s",
       "S",
       " "
-    ].includes(key) ||
+    ].includes(
+      key
+    ) ||
     [
       "ArrowLeft",
       "ArrowRight",
@@ -577,7 +772,9 @@
       "KeyW",
       "KeyS",
       "Space"
-    ].includes(code);
+    ].includes(
+      code
+    );
   }
 
   function preloadImages(p) {
@@ -694,11 +891,13 @@
               encodeURI(path),
               function () {},
               function () {
-                game.imageCache[path] = null;
+                game.imageCache[path] =
+                  null;
               }
             );
         } catch (error) {
-          game.imageCache[path] = null;
+          game.imageCache[path] =
+            null;
         }
       }
     );
@@ -756,7 +955,9 @@
     }
 
     document
-      .querySelectorAll(".touch-btn")
+      .querySelectorAll(
+        ".touch-btn"
+      )
       .forEach(
         function (button) {
           if (
@@ -776,48 +977,65 @@
             function (event) {
               event.preventDefault();
 
-              keys[key] = true;
+              keys[key] =
+                true;
 
               if (
                 key === "ArrowLeft"
               ) {
-                keys[37] = true;
-                keys.ArrowLeft = true;
+                keys[37] =
+                  true;
+
+                keys.ArrowLeft =
+                  true;
               }
 
               if (
                 key === "ArrowRight"
               ) {
-                keys[39] = true;
-                keys.ArrowRight = true;
+                keys[39] =
+                  true;
+
+                keys.ArrowRight =
+                  true;
               }
 
               if (
                 key === "ArrowUp"
               ) {
-                keys[38] = true;
-                keys.ArrowUp = true;
+                keys[38] =
+                  true;
+
+                keys.ArrowUp =
+                  true;
               }
 
               if (
                 key === "ArrowDown"
               ) {
-                keys[40] = true;
-                keys.ArrowDown = true;
+                keys[40] =
+                  true;
+
+                keys.ArrowDown =
+                  true;
               }
 
               if (
                 key === "Space"
               ) {
-                keys[32] = true;
-                keys.Space = true;
+                keys[32] =
+                  true;
+
+                keys.Space =
+                  true;
               }
 
               ensureAudio();
 
               if (
                 key === "ArrowDown" &&
-                game.state === "playing"
+                game.state ===
+                  "playing"
               ) {
                 tryEnterPipe(
                   p5Instance
@@ -833,7 +1051,10 @@
             "pointerup",
             function (event) {
               event.preventDefault();
-              releaseTouchKey(key);
+
+              releaseTouchKey(
+                key
+              );
             },
             {
               passive: false
@@ -843,14 +1064,18 @@
           button.addEventListener(
             "pointercancel",
             function () {
-              releaseTouchKey(key);
+              releaseTouchKey(
+                key
+              );
             }
           );
 
           button.addEventListener(
             "pointerleave",
             function () {
-              releaseTouchKey(key);
+              releaseTouchKey(
+                key
+              );
             }
           );
         }
@@ -860,79 +1085,119 @@
   }
 
   function releaseTouchKey(key) {
-    keys[key] = false;
+    keys[key] =
+      false;
 
     if (
       key === "ArrowLeft"
     ) {
-      keys[37] = false;
-      keys.ArrowLeft = false;
+      keys[37] =
+        false;
+
+      keys.ArrowLeft =
+        false;
     }
 
     if (
       key === "ArrowRight"
     ) {
-      keys[39] = false;
-      keys.ArrowRight = false;
+      keys[39] =
+        false;
+
+      keys.ArrowRight =
+        false;
     }
 
     if (
       key === "ArrowUp"
     ) {
-      keys[38] = false;
-      keys.ArrowUp = false;
+      keys[38] =
+        false;
+
+      keys.ArrowUp =
+        false;
     }
 
     if (
       key === "ArrowDown"
     ) {
-      keys[40] = false;
-      keys.ArrowDown = false;
+      keys[40] =
+        false;
+
+      keys.ArrowDown =
+        false;
     }
 
     if (
       key === "Space"
     ) {
-      keys[32] = false;
-      keys.Space = false;
+      keys[32] =
+        false;
+
+      keys.Space =
+        false;
     }
   }
 
   function resetP5GameState() {
-    game.state = "idle";
-    game.level = 1;
-    game.levelFinished = false;
-    game.questionOpen = false;
-    game.currentQuestion = null;
-    game.levelQuestionCount = 0;
+    game.state =
+      "idle";
 
-    game.cameraX = 0;
-    game.gameTime = 0;
-    game.messageTimer = 0;
+    game.level =
+      1;
 
-    game.effectTimer = 0;
-    game.effectType = "";
+    game.levelFinished =
+      false;
 
-    game.confetti = [];
-    game.fireworks = [];
+    game.questionOpen =
+      false;
+
+    game.currentQuestion =
+      null;
+
+    game.levelQuestionCount =
+      0;
+
+    game.cameraX =
+      0;
+
+    game.gameTime =
+      0;
+
+    game.messageTimer =
+      0;
+
+    game.effectTimer =
+      0;
+
+    game.effectType =
+      "";
+
+    game.confetti =
+      [];
+
+    game.fireworks =
+      [];
 
     clearKeyboardKeys();
     resetPlayerState();
-
     closeAllP5Dialogs();
     stopEndFireworks();
+    clearEndingScreen();
 
     if (
       window.gameData
     ) {
       game.totalAnswered =
         Number(
-          window.gameData.totalAnswered || 0
+          window.gameData.totalAnswered ||
+          0
         );
 
       game.totalCorrect =
         Number(
-          window.gameData.totalCorrect || 0
+          window.gameData.totalCorrect ||
+          0
         );
     }
   }
@@ -941,7 +1206,8 @@
     if (
       !game.questionsLoaded
     ) {
-      game.state = "idle";
+      game.state =
+        "idle";
 
       showP5Message(
         "正在載入題庫，請稍候……"
@@ -950,24 +1216,46 @@
       return;
     }
 
-    game.state = "playing";
-    game.level = 1;
-    game.levelFinished = false;
-    game.questionOpen = false;
-    game.currentQuestion = null;
-    game.levelQuestionCount = 0;
+    clearEndingScreen();
 
-    game.cameraX = 0;
-    game.gameTime = 0;
+    game.state =
+      "playing";
 
-    game.totalAnswered = 0;
-    game.totalCorrect = 0;
+    game.level =
+      1;
+
+    game.levelFinished =
+      false;
+
+    game.questionOpen =
+      false;
+
+    game.currentQuestion =
+      null;
+
+    game.levelQuestionCount =
+      0;
+
+    game.cameraX =
+      0;
+
+    game.gameTime =
+      0;
+
+    game.totalAnswered =
+      0;
+
+    game.totalCorrect =
+      0;
 
     if (
       window.gameData
     ) {
-      window.gameData.totalAnswered = 0;
-      window.gameData.totalCorrect = 0;
+      window.gameData.totalAnswered =
+        0;
+
+      window.gameData.totalCorrect =
+        0;
     }
 
     game.unusedQuestions =
@@ -990,11 +1278,16 @@
   }
 
   function drawWaitingScreen(p) {
-    p.background("#2c245d");
+    p.background(
+      "#2c245d"
+    );
 
     p.push();
 
-    p.fill("#ffffff");
+    p.fill(
+      "#ffffff"
+    );
+
     p.textAlign(
       p.CENTER,
       p.CENTER
@@ -1013,7 +1306,9 @@
       p.height / 2 - 20
     );
 
-    p.textSize(17);
+    p.textSize(
+      17
+    );
 
     p.text(
       "題庫載入完成後會自動開始",
@@ -1031,15 +1326,20 @@
       return;
     }
 
-    game.questionsLoading = true;
-    game.questionsLoaded = false;
+    game.questionsLoading =
+      true;
+
+    game.questionsLoaded =
+      false;
 
     const status =
       document.getElementById(
         "loading-status"
       );
 
-    if (status) {
+    if (
+      status
+    ) {
       status.textContent =
         "正在讀取 data/questions.csv……";
     }
@@ -1070,7 +1370,8 @@
         );
 
       if (
-        parsedQuestions.length < 10
+        parsedQuestions.length <
+        10
       ) {
         throw new Error(
           `目前只有 ${parsedQuestions.length} 題，題庫至少需要 10 題。`
@@ -1084,25 +1385,35 @@
       game.questions =
         parsedQuestions;
 
-      game.questionsLoaded = true;
-      game.questionsLoadError = "";
+      game.questionsLoaded =
+        true;
 
-      if (status) {
+      game.questionsLoadError =
+        "";
+
+      if (
+        status
+      ) {
         status.textContent =
           `題庫載入成功，共 ${game.questions.length} 題。`;
       }
 
       if (
-        window.gameState === "platform"
+        window.gameState ===
+        "platform"
       ) {
         startP5GameState();
       }
     } catch (error) {
-      game.questionsLoaded = false;
+      game.questionsLoaded =
+        false;
+
       game.questionsLoadError =
         error.message;
 
-      if (status) {
+      if (
+        status
+      ) {
         status.textContent =
           `題庫載入失敗：${error.message}`;
       }
@@ -1112,7 +1423,8 @@
         error
       );
     } finally {
-      game.questionsLoading = false;
+      game.questionsLoading =
+        false;
     }
   }
 
@@ -1120,10 +1432,14 @@
     questionList
   ) {
     questionList.forEach(
-      function (question, index) {
+      function (
+        question,
+        index
+      ) {
         if (
           !question.q ||
-          question.q.trim() === ""
+          question.q.trim() ===
+            ""
         ) {
           throw new Error(
             `第 ${index + 1} 題沒有題目文字。`
@@ -1134,7 +1450,8 @@
           !Array.isArray(
             question.choices
           ) ||
-          question.choices.length !== 4
+          question.choices.length !==
+            4
         ) {
           throw new Error(
             `第 ${index + 1} 題不是四選一。`
@@ -1159,10 +1476,17 @@
   function parseQuestionsCSV(
     csvText
   ) {
-    const rows = [];
-    let row = [];
-    let cell = "";
-    let insideQuotes = false;
+    const rows =
+      [];
+
+    let row =
+      [];
+
+    let cell =
+      "";
+
+    let insideQuotes =
+      false;
 
     for (
       let i = 0;
@@ -1180,7 +1504,9 @@
         insideQuotes &&
         nextChar === '"'
       ) {
-        cell += '"';
+        cell +=
+          '"';
+
         i++;
       } else if (
         char === '"'
@@ -1195,7 +1521,8 @@
           cell.trim()
         );
 
-        cell = "";
+        cell =
+          "";
       } else if (
         (
           char === "\n" ||
@@ -1221,13 +1548,19 @@
             }
           )
         ) {
-          rows.push(row);
+          rows.push(
+            row
+          );
         }
 
-        row = [];
-        cell = "";
+        row =
+          [];
+
+        cell =
+          "";
       } else {
-        cell += char;
+        cell +=
+          char;
       }
     }
 
@@ -1239,7 +1572,9 @@
         cell.trim()
       );
 
-      rows.push(row);
+      rows.push(
+        row
+      );
     }
 
     if (
@@ -1267,19 +1602,28 @@
     return rows
       .slice(1)
       .map(
-        function (values, rowIndex) {
-          const data = {};
+        function (
+          values,
+          rowIndex
+        ) {
+          const data =
+            {};
 
           headers.forEach(
-            function (header, index) {
+            function (
+              header,
+              index
+            ) {
               data[header] =
-                values[index] || "";
+                values[index] ||
+                "";
             }
           );
 
           const answerLetter =
             String(
-              data.answer || ""
+              data.answer ||
+              ""
             )
               .trim()
               .toUpperCase();
@@ -1295,10 +1639,14 @@
               "",
 
             choices: [
-              data.choiceA || "",
-              data.choiceB || "",
-              data.choiceC || "",
-              data.choiceD || ""
+              data.choiceA ||
+                "",
+              data.choiceB ||
+                "",
+              data.choiceC ||
+                "",
+              data.choiceD ||
+                ""
             ],
 
             answer:
@@ -1320,26 +1668,32 @@
 
   function updateGame(p) {
     if (
-      game.messageTimer > 0
+      game.messageTimer >
+      0
     ) {
       game.messageTimer--;
 
       if (
-        game.messageTimer <= 0
+        game.messageTimer <=
+        0
       ) {
         hideP5Message();
       }
     }
 
     if (
-      game.effectTimer > 0
+      game.effectTimer >
+      0
     ) {
       game.effectTimer--;
     } else {
-      game.effectType = "";
+      game.effectType =
+        "";
     }
 
-    updatePlayer(p);
+    updatePlayer(
+      p
+    );
 
     if (
       !game.questionOpen &&
@@ -1349,7 +1703,9 @@
         world.guardianX
       ) <= 150
     ) {
-      openQuestion(p);
+      openQuestion(
+        p
+      );
     }
 
     if (
@@ -1368,7 +1724,10 @@
     if (
       player.enteringPipe
     ) {
-      updatePipeEntry(p);
+      updatePipeEntry(
+        p
+      );
+
       return;
     }
 
@@ -1423,12 +1782,15 @@
 
     if (
       down &&
-      game.state === "playing" &&
+      game.state ===
+        "playing" &&
       game.levelFinished &&
       !game.questionOpen &&
       !player.enteringPipe
     ) {
-      tryEnterPipe(p);
+      tryEnterPipe(
+        p
+      );
     }
 
     if (
@@ -1445,7 +1807,8 @@
       return;
     }
 
-    player.vx = 0;
+    player.vx =
+      0;
 
     if (
       left &&
@@ -1454,7 +1817,8 @@
       player.vx =
         -player.speed;
 
-      player.facing = -1;
+      player.facing =
+        -1;
     } else if (
       right &&
       !left
@@ -1462,7 +1826,8 @@
       player.vx =
         player.speed;
 
-      player.facing = 1;
+      player.facing =
+        1;
     }
 
     if (
@@ -1472,15 +1837,19 @@
       player.vy =
         player.jumpPower;
 
-      player.onGround = false;
+      player.onGround =
+        false;
     }
 
     const previousBottom =
       player.y +
       player.height;
 
-    player.vy += 0.7;
-    player.y += player.vy;
+    player.vy +=
+      0.7;
+
+    player.y +=
+      player.vy;
 
     const landedOnPipe =
       checkPipeTopCollision(
@@ -1499,10 +1868,14 @@
           game.groundY -
           player.height;
 
-        player.vy = 0;
-        player.onGround = true;
+        player.vy =
+          0;
+
+        player.onGround =
+          true;
       } else {
-        player.onGround = false;
+        player.onGround =
+          false;
       }
     }
 
@@ -1510,21 +1883,26 @@
       !player.onGround &&
       !player.onPipe
     ) {
-      player.action = "jump";
+      player.action =
+        "jump";
     } else if (
       attack
     ) {
-      player.action = "attack";
+      player.action =
+        "attack";
     } else if (
       left ||
       right
     ) {
-      player.action = "walk";
+      player.action =
+        "walk";
     } else {
-      player.action = "idle";
+      player.action =
+        "idle";
     }
 
-    player.x += player.vx;
+    player.x +=
+      player.vx;
 
     player.x =
       p.constrain(
@@ -1534,7 +1912,10 @@
         player.width
       );
 
-    updateCamera(p);
+    updateCamera(
+      p
+    );
+
     updatePlayerAnimation();
   }
 
@@ -1546,7 +1927,8 @@
 
     return names.some(
       function (name) {
-        return keys[name] === true;
+        return keys[name] ===
+          true;
       }
     );
   }
@@ -1558,7 +1940,8 @@
     jump,
     attack
   ) {
-    player.vx = 0;
+    player.vx =
+      0;
 
     if (
       left &&
@@ -1567,7 +1950,8 @@
       player.vx =
         -player.speed;
 
-      player.facing = -1;
+      player.facing =
+        -1;
     } else if (
       right &&
       !left
@@ -1575,14 +1959,19 @@
       player.vx =
         player.speed;
 
-      player.facing = 1;
+      player.facing =
+        1;
     }
 
     if (
       jump
     ) {
-      player.onPipe = false;
-      player.onGround = false;
+      player.onPipe =
+        false;
+
+      player.onGround =
+        false;
+
       player.vy =
         player.jumpPower;
     }
@@ -1590,17 +1979,21 @@
     if (
       attack
     ) {
-      player.action = "attack";
+      player.action =
+        "attack";
     } else if (
       left ||
       right
     ) {
-      player.action = "walk";
+      player.action =
+        "walk";
     } else {
-      player.action = "idle";
+      player.action =
+        "idle";
     }
 
-    player.x += player.vx;
+    player.x +=
+      player.vx;
 
     player.x =
       p.constrain(
@@ -1611,15 +2004,21 @@
       );
 
     const pipe =
-      getPipeBounds(p);
+      getPipeBounds(
+        p
+      );
 
     player.y =
       pipe.top -
       player.height;
 
-    player.vy = 0;
+    player.vy =
+      0;
 
-    updateCamera(p);
+    updateCamera(
+      p
+    );
+
     updatePlayerAnimation();
   }
 
@@ -1651,13 +2050,18 @@
       player.height;
 
     const horizontalOverlap =
-      playerRight > pipe.left &&
-      playerLeft < pipe.right;
+      playerRight >
+        pipe.left &&
+      playerLeft <
+        pipe.right;
 
     const fallingOntoTop =
-      previousBottom <= pipe.top &&
-      currentBottom >= pipe.top &&
-      player.vy >= 0;
+      previousBottom <=
+        pipe.top &&
+      currentBottom >=
+        pipe.top &&
+      player.vy >=
+        0;
 
     if (
       horizontalOverlap &&
@@ -1667,9 +2071,14 @@
         pipe.top -
         player.height;
 
-      player.vy = 0;
-      player.onPipe = true;
-      player.onGround = false;
+      player.vy =
+        0;
+
+      player.onPipe =
+        true;
+
+      player.onGround =
+        false;
 
       playPipeLandSound();
 
@@ -1682,7 +2091,8 @@
   function updateCamera(p) {
     const targetCamera =
       player.x -
-      p.width * 0.42;
+      p.width *
+        0.42;
 
     game.cameraX =
       p.lerp(
@@ -1714,11 +2124,14 @@
     }
 
     const pipe =
-      getPipeBounds(p);
+      getPipeBounds(
+        p
+      );
 
     const playerCenterX =
       player.x +
-      player.width / 2;
+      player.width /
+        2;
 
     const playerBottom =
       player.y +
@@ -1726,15 +2139,19 @@
 
     const nearPipe =
       playerCenterX >
-        pipe.left - 70 &&
+        pipe.left -
+        70 &&
       playerCenterX <
-        pipe.right + 70;
+        pipe.right +
+        70;
 
     const nearPipeTop =
       playerBottom >=
-        pipe.top - 85 &&
+        pipe.top -
+        85 &&
       playerBottom <=
-        pipe.top + 85;
+        pipe.top +
+        85;
 
     if (
       (
@@ -1745,7 +2162,8 @@
     ) {
       player.x =
         world.pipeX -
-        player.width / 2;
+        player.width /
+          2;
 
       player.y =
         pipe.top -
@@ -1769,18 +2187,30 @@
 
     player.x =
       world.pipeX -
-      player.width / 2;
+      player.width /
+        2;
 
     player.y =
       pipe.top -
       player.height;
 
-    player.enteringPipe = true;
-    player.onPipe = false;
-    player.onGround = false;
-    player.vx = 0;
-    player.vy = 0;
-    player.enterPipeTimer = 0;
+    player.enteringPipe =
+      true;
+
+    player.onPipe =
+      false;
+
+    player.onGround =
+      false;
+
+    player.vx =
+      0;
+
+    player.vy =
+      0;
+
+    player.enterPipeTimer =
+      0;
 
     playPipeSound();
 
@@ -1790,10 +2220,15 @@
   }
 
   function updatePipeEntry(p) {
-    player.vx = 0;
-    player.action = "idle";
+    player.vx =
+      0;
 
-    player.y += 3;
+    player.action =
+      "idle";
+
+    player.y +=
+      3;
+
     player.enterPipeTimer++;
 
     animatePlayer(
@@ -1802,29 +2237,35 @@
     );
 
     if (
-      player.enterPipeTimer >= 36
+      player.enterPipeTimer >=
+      36
     ) {
-      nextLevel(p);
+      nextLevel(
+        p
+      );
     }
   }
 
   function updatePlayerAnimation() {
     if (
-      player.action === "jump"
+      player.action ===
+      "jump"
     ) {
       animatePlayer(
         13,
         5
       );
     } else if (
-      player.action === "attack"
+      player.action ===
+      "attack"
     ) {
       animatePlayer(
         17,
         4
       );
     } else if (
-      player.action === "walk"
+      player.action ===
+      "walk"
     ) {
       animatePlayer(
         11,
@@ -1845,20 +2286,25 @@
     player.frameClock++;
 
     if (
-      player.frameClock >= speed
+      player.frameClock >=
+      speed
     ) {
-      player.frameClock = 0;
+      player.frameClock =
+        0;
 
       player.frame =
         (
-          player.frame + 1
+          player.frame +
+          1
         ) %
         frameCount;
     }
   }
 
   function drawGame(p) {
-    drawLevelBackground(p);
+    drawLevelBackground(
+      p
+    );
 
     p.push();
 
@@ -1867,28 +2313,63 @@
       0
     );
 
-    drawGround(p);
+    drawGround(
+      p
+    );
 
     if (
       player.enteringPipe
     ) {
-      drawCake(p);
-      drawFairy(p);
-      drawGuardian(p);
-      drawPlayer(p);
-      drawPipe(p);
-      drawPipePromptOnly(p);
+      drawCake(
+        p
+      );
+
+      drawFairy(
+        p
+      );
+
+      drawGuardian(
+        p
+      );
+
+      drawPlayer(
+        p
+      );
+
+      drawPipe(
+        p
+      );
+
+      drawPipePromptOnly(
+        p
+      );
     } else {
-      drawPipe(p);
-      drawCake(p);
-      drawFairy(p);
-      drawGuardian(p);
-      drawPlayer(p);
+      drawPipe(
+        p
+      );
+
+      drawCake(
+        p
+      );
+
+      drawFairy(
+        p
+      );
+
+      drawGuardian(
+        p
+      );
+
+      drawPlayer(
+        p
+      );
     }
 
     p.pop();
 
-    drawHUD(p);
+    drawHUD(
+      p
+    );
   }
 
   function drawLevelBackground(p) {
@@ -1900,7 +2381,9 @@
           : "背景四.png";
 
     const backgroundImage =
-      getImage(path);
+      getImage(
+        path
+      );
 
     if (
       backgroundImage
@@ -1914,12 +2397,20 @@
         scale;
 
       const offset =
-        -(game.cameraX % tileWidth);
+        -(
+          game.cameraX %
+          tileWidth
+        );
 
       for (
-        let x = offset - tileWidth;
-        x < p.width + tileWidth;
-        x += tileWidth
+        let x =
+          offset -
+          tileWidth;
+        x <
+          p.width +
+          tileWidth;
+        x +=
+          tileWidth
       ) {
         p.image(
           backgroundImage,
@@ -1931,6 +2422,7 @@
       }
 
       p.noStroke();
+
       p.fill(
         16,
         18,
@@ -1953,50 +2445,68 @@
             : "#ef9d7c"
       );
 
-      drawFallbackLandscape(p);
+      drawFallbackLandscape(
+        p
+      );
     }
   }
 
   function drawFallbackLandscape(p) {
     p.noStroke();
 
-    p.fill("#f7d794");
+    p.fill(
+      "#f7d794"
+    );
 
     p.rect(
       0,
-      p.height * 0.78,
+      p.height *
+        0.78,
       p.width,
-      p.height * 0.22
+      p.height *
+        0.22
     );
 
-    p.fill("#6ab04c");
+    p.fill(
+      "#6ab04c"
+    );
 
     p.ellipse(
-      p.width * 0.18,
-      p.height * 0.72,
+      p.width *
+        0.18,
+      p.height *
+        0.72,
       300,
       110
     );
 
     p.ellipse(
-      p.width * 0.76,
-      p.height * 0.68,
+      p.width *
+        0.76,
+      p.height *
+        0.68,
       350,
       130
     );
 
-    p.fill("#ffffff");
+    p.fill(
+      "#ffffff"
+    );
 
     p.ellipse(
-      p.width * 0.2,
-      p.height * 0.22,
+      p.width *
+        0.2,
+      p.height *
+        0.22,
       130,
       50
     );
 
     p.ellipse(
-      p.width * 0.72,
-      p.height * 0.18,
+      p.width *
+        0.72,
+      p.height *
+        0.18,
       170,
       55
     );
@@ -2017,7 +2527,7 @@
       game.groundY,
       game.worldWidth,
       p.height -
-      game.groundY
+        game.groundY
     );
   }
 
@@ -2029,9 +2539,11 @@
 
     p.translate(
       player.x +
-      player.width / 2,
+        player.width /
+          2,
       player.y +
-      player.height / 2
+        player.height /
+          2
     );
 
     p.scale(
@@ -2054,7 +2566,9 @@
         player.height
       );
     } else {
-      drawFallbackPlayer(p);
+      drawFallbackPlayer(
+        p
+      );
     }
 
     p.pop();
@@ -2066,7 +2580,8 @@
 
   function getPlayerFrame() {
     if (
-      player.action === "walk"
+      player.action ===
+      "walk"
     ) {
       const walkOrder = [
         10,
@@ -2085,7 +2600,7 @@
       const index =
         walkOrder[
           player.frame %
-          walkOrder.length
+            walkOrder.length
         ];
 
       return getImage(
@@ -2094,10 +2609,12 @@
     }
 
     if (
-      player.action === "idle"
+      player.action ===
+      "idle"
     ) {
       const index =
-        player.frame % 2;
+        player.frame %
+        2;
 
       return getImage(
         `主角/停/${index}.png`
@@ -2105,10 +2622,12 @@
     }
 
     if (
-      player.action === "jump"
+      player.action ===
+      "jump"
     ) {
       const index =
-        player.frame % 13;
+        player.frame %
+        13;
 
       return getImage(
         `主角/跳/${index}.png`
@@ -2116,10 +2635,12 @@
     }
 
     if (
-      player.action === "attack"
+      player.action ===
+      "attack"
     ) {
       const index =
-        player.frame % 17;
+        player.frame %
+        17;
 
       return getImage(
         `主角/攻擊/${index}.png`
@@ -2134,7 +2655,9 @@
   function drawFallbackPlayer(p) {
     p.noStroke();
 
-    p.fill("#ffdf9c");
+    p.fill(
+      "#ffdf9c"
+    );
 
     p.ellipse(
       0,
@@ -2143,7 +2666,9 @@
       42
     );
 
-    p.fill("#433b75");
+    p.fill(
+      "#433b75"
+    );
 
     p.ellipse(
       -9,
@@ -2159,7 +2684,9 @@
       7
     );
 
-    p.fill("#e05b55");
+    p.fill(
+      "#e05b55"
+    );
 
     p.rectMode(
       p.CENTER
@@ -2179,16 +2706,21 @@
   }
 
   function getPipeBounds(p) {
-    const pipeWidth = 140;
-    const pipeHeight = 150;
+    const pipeWidth =
+      140;
+
+    const pipeHeight =
+      150;
 
     const left =
       world.pipeX -
-      pipeWidth / 2;
+      pipeWidth /
+        2;
 
     const right =
       world.pipeX +
-      pipeWidth / 2;
+      pipeWidth /
+        2;
 
     const top =
       game.groundY -
@@ -2202,8 +2734,10 @@
       right,
       top,
       bottom,
-      width: pipeWidth,
-      height: pipeHeight
+      width:
+        pipeWidth,
+      height:
+        pipeHeight
     };
   }
 
@@ -2221,7 +2755,9 @@
       );
 
     const pipe =
-      getPipeBounds(p);
+      getPipeBounds(
+        p
+      );
 
     if (
       pipeImage
@@ -2241,7 +2777,9 @@
         game.groundY
       );
 
-      drawFallbackPipe(p);
+      drawFallbackPipe(
+        p
+      );
 
       p.pop();
     }
@@ -2250,12 +2788,14 @@
       Math.abs(
         player.x -
         world.pipeX
-      ) < 500
+      ) <
+      500
     ) {
       drawPersistentTargetBubble(
         p,
         world.pipeX,
-        pipe.top - 100,
+        pipe.top -
+          100,
         "跳到管子頂端後，按 ↓ 或 S 往下鑽入"
       );
     }
@@ -2263,18 +2803,22 @@
 
   function drawPipePromptOnly(p) {
     const pipe =
-      getPipeBounds(p);
+      getPipeBounds(
+        p
+      );
 
     if (
       Math.abs(
         player.x -
         world.pipeX
-      ) < 500
+      ) <
+      500
     ) {
       drawPersistentTargetBubble(
         p,
         world.pipeX,
-        pipe.top - 100,
+        pipe.top -
+          100,
         "角色正在往下鑽入管子……"
       );
     }
@@ -2283,9 +2827,12 @@
   function drawFallbackPipe(p) {
     p.noStroke();
 
-    const topY = -120;
+    const topY =
+      -120;
 
-    p.fill("#38a852");
+    p.fill(
+      "#38a852"
+    );
 
     p.rect(
       -45,
@@ -2302,7 +2849,9 @@
       35
     );
 
-    p.fill("#1c783d");
+    p.fill(
+      "#1c783d"
+    );
 
     p.ellipse(
       0,
@@ -2325,17 +2874,23 @@
         "蛋糕.png"
       );
 
-    const cakeWidth = 150;
-    const cakeHeight = 130;
+    const cakeWidth =
+      150;
+
+    const cakeHeight =
+      130;
 
     const floatY =
       p.sin(
-        game.gameTime * 0.08
-      ) * 10;
+        game.gameTime *
+          0.08
+      ) *
+      10;
 
     const cakeLeft =
       world.cakeX -
-      cakeWidth / 2;
+      cakeWidth /
+        2;
 
     const cakeTop =
       game.groundY -
@@ -2359,7 +2914,7 @@
       p.translate(
         world.cakeX,
         game.groundY -
-        145
+          145
       );
 
       drawFallbackCake(
@@ -2374,12 +2929,14 @@
       Math.abs(
         player.x -
         world.cakeX
-      ) < 500
+      ) <
+      500
     ) {
       drawPersistentTargetBubble(
         p,
         world.cakeX,
-        cakeTop - 100,
+        cakeTop -
+          100,
         "蛋糕在這裡！碰到蛋糕即可過關"
       );
     }
@@ -2391,40 +2948,52 @@
   ) {
     p.noStroke();
 
-    p.fill("#fff2df");
+    p.fill(
+      "#fff2df"
+    );
 
     p.rect(
       -65,
-      -25 + floatY,
+      -25 +
+        floatY,
       130,
       55,
       12
     );
 
-    p.fill("#ef6b8b");
+    p.fill(
+      "#ef6b8b"
+    );
 
     p.rect(
       -65,
-      -25 + floatY,
+      -25 +
+        floatY,
       130,
       16,
       8
     );
 
-    p.fill("#ffd85e");
+    p.fill(
+      "#ffd85e"
+    );
 
     p.ellipse(
       0,
-      -45 + floatY,
+      -45 +
+        floatY,
       18,
       28
     );
 
-    p.fill("#ff9c4a");
+    p.fill(
+      "#ff9c4a"
+    );
 
     p.ellipse(
       0,
-      -57 + floatY,
+      -57 +
+        floatY,
       8,
       12
     );
@@ -2439,7 +3008,7 @@
     p.translate(
       world.guardianX,
       game.groundY -
-      145
+        145
     );
 
     if (
@@ -2457,7 +3026,9 @@
         170
       );
     } else {
-      drawFallbackGuardian(p);
+      drawFallbackGuardian(
+        p
+      );
     }
 
     p.pop();
@@ -2472,13 +3043,15 @@
       Math.abs(
         player.x -
         world.guardianX
-      ) < 190
+      ) <
+      190
     ) {
       drawSpeechBubble(
         p,
-        world.guardianX - 20,
+        world.guardianX -
+          20,
         game.groundY -
-        270,
+          270,
         260,
         75,
         "靠近我來接受英文挑戰！"
@@ -2507,7 +3080,8 @@
 
     const index =
       Math.floor(
-        game.gameTime / 7
+        game.gameTime /
+          7
       ) %
       (max + 1);
 
@@ -2519,7 +3093,9 @@
   function drawFallbackGuardian(p) {
     p.noStroke();
 
-    p.fill("#f3c892");
+    p.fill(
+      "#f3c892"
+    );
 
     p.ellipse(
       0,
@@ -2528,7 +3104,9 @@
       72
     );
 
-    p.fill("#673b76");
+    p.fill(
+      "#673b76"
+    );
 
     p.rectMode(
       p.CENTER
@@ -2546,7 +3124,9 @@
       p.CORNER
     );
 
-    p.fill("#ffffff");
+    p.fill(
+      "#ffffff"
+    );
 
     p.ellipse(
       -17,
@@ -2571,7 +3151,8 @@
 
     const index =
       Math.floor(
-        game.gameTime / 8
+        game.gameTime /
+          8
       ) %
       (max + 1);
 
@@ -2585,13 +3166,15 @@
     p.translate(
       world.fairyX,
       game.groundY -
-      155
+        155
     );
 
     const floatY =
       p.sin(
-        game.gameTime * 0.06
-      ) * 8;
+        game.gameTime *
+          0.06
+      ) *
+      8;
 
     if (
       fairy
@@ -2625,13 +3208,15 @@
       Math.abs(
         player.x -
         world.guardianX
-      ) < 250
+      ) <
+      250
     ) {
       drawSpeechBubble(
         p,
-        world.fairyX - 175,
+        world.fairyX -
+          175,
         game.groundY -
-        315,
+          315,
         250,
         75,
         game.levelFinished
@@ -2647,7 +3232,9 @@
   ) {
     p.noStroke();
 
-    p.fill("#fff3a6");
+    p.fill(
+      "#fff3a6"
+    );
 
     p.ellipse(
       0,
@@ -2656,7 +3243,9 @@
       45
     );
 
-    p.fill("#8ee7ff");
+    p.fill(
+      "#8ee7ff"
+    );
 
     p.ellipse(
       -25,
@@ -2672,18 +3261,22 @@
       22
     );
 
-    p.fill("#272448");
+    p.fill(
+      "#272448"
+    );
 
     p.ellipse(
       -7,
-      floatY - 5,
+      floatY -
+        5,
       4,
       6
     );
 
     p.ellipse(
       7,
-      floatY - 5,
+      floatY -
+        5,
       4,
       6
     );
@@ -2706,8 +3299,13 @@
       240
     );
 
-    p.stroke("#4b356d");
-    p.strokeWeight(4);
+    p.stroke(
+      "#4b356d"
+    );
+
+    p.strokeWeight(
+      4
+    );
 
     p.rect(
       x,
@@ -2718,14 +3316,20 @@
     );
 
     p.noStroke();
-    p.fill("#352b59");
+
+    p.fill(
+      "#352b59"
+    );
 
     p.textAlign(
       p.CENTER,
       p.CENTER
     );
 
-    p.textSize(16);
+    p.textSize(
+      16
+    );
+
     p.textWrap(
       p.WORD
     );
@@ -2747,12 +3351,16 @@
     targetY,
     content
   ) {
-    const bubbleWidth = 310;
-    const bubbleHeight = 78;
+    const bubbleWidth =
+      310;
+
+    const bubbleHeight =
+      78;
 
     let bubbleX =
       targetX -
-      bubbleWidth / 2;
+      bubbleWidth /
+        2;
 
     bubbleX =
       Math.max(
@@ -2775,10 +3383,13 @@
       getHealth();
 
     const fullHearts =
-      Math.floor(health);
+      Math.floor(
+        health
+      );
 
     const halfHeart =
-      health % 1 >= 0.5
+      health % 1 >=
+      0.5
         ? "♥"
         : "";
 
@@ -2786,12 +3397,12 @@
       Math.max(
         0,
         5 -
-        fullHearts -
-        (
-          halfHeart
-            ? 1
-            : 0
-        )
+          fullHearts -
+          (
+            halfHeart
+              ? 1
+              : 0
+          )
       );
 
     p.push();
@@ -2809,21 +3420,26 @@
       12,
       12,
       Math.min(
-        p.width - 24,
+        p.width -
+          24,
         510
       ),
       112,
       18
     );
 
-    p.fill("#ffffff");
+    p.fill(
+      "#ffffff"
+    );
 
     p.textAlign(
       p.LEFT,
       p.TOP
     );
 
-    p.textSize(18);
+    p.textSize(
+      18
+    );
 
     p.text(
       `第 ${game.level} 關`,
@@ -2870,14 +3486,18 @@
 
   function openQuestion(p) {
     if (
-      game.levelQuestionCount >= 2
+      game.levelQuestionCount >=
+      2
     ) {
-      game.levelFinished = true;
+      game.levelFinished =
+        true;
+
       return;
     }
 
     if (
-      game.unusedQuestions.length === 0
+      game.unusedQuestions.length ===
+      0
     ) {
       showP5Message(
         "題庫題目不足，無法繼續。"
@@ -2886,8 +3506,11 @@
       return;
     }
 
-    game.questionOpen = true;
-    game.state = "question";
+    game.questionOpen =
+      true;
+
+    game.state =
+      "question";
 
     game.currentQuestion =
       game.unusedQuestions.shift();
@@ -2924,10 +3547,14 @@
     if (
       answers
     ) {
-      answers.innerHTML = "";
+      answers.innerHTML =
+        "";
 
       game.currentQuestion.choices.forEach(
-        function (choice, index) {
+        function (
+          choice,
+          index
+        ) {
           const button =
             document.createElement(
               "button"
@@ -2935,6 +3562,9 @@
 
           button.className =
             "guardian-answer-btn";
+
+          button.type =
+            "button";
 
           button.textContent =
             `${String.fromCharCode(65 + index)}. ${choice}`;
@@ -3019,8 +3649,8 @@
   }
 
   /*
-    題目提示使用與電腦相同的世界座標方式。
-    對話框會跟著關主、精靈和攝影機移動。
+    對話框使用與電腦相同的世界座標定位。
+    手機上不使用固定 top/bottom，因此不會疊在一起。
   */
   function syncQuestionOverlays() {
     const guardianDialog =
@@ -3124,15 +3754,23 @@
       game.levelQuestionCount++;
 
       playCorrectSound();
-      createConfetti(p);
+
+      createConfetti(
+        p
+      );
 
       closeQuestion();
 
       if (
-        game.levelQuestionCount >= 2
+        game.levelQuestionCount >=
+        2
       ) {
-        game.levelFinished = true;
-        createFireworks(p);
+        game.levelFinished =
+          true;
+
+        createFireworks(
+          p
+        );
 
         showP5Message(
           game.level === 3
@@ -3146,11 +3784,15 @@
       }
     } else {
       setHealth(
-        getHealth() - 1
+        getHealth() -
+        1
       );
 
-      game.effectType = "wrong";
-      game.effectTimer = 60;
+      game.effectType =
+        "wrong";
+
+      game.effectTimer =
+        60;
 
       playWrongSound();
 
@@ -3180,8 +3822,11 @@
 
       setTimeout(
         function () {
-          game.effectTimer = 0;
-          game.effectType = "";
+          game.effectTimer =
+            0;
+
+          game.effectType =
+            "";
 
           if (
             panel
@@ -3201,7 +3846,8 @@
       );
 
       if (
-        getHealth() <= 0
+        getHealth() <=
+        0
       ) {
         setTimeout(
           function () {
@@ -3221,9 +3867,11 @@
           setTimeout(
             function () {
               if (
-                game.state === "playing" &&
+                game.state ===
+                  "playing" &&
                 !game.levelFinished &&
-                getHealth() > 0
+                getHealth() >
+                  0
               ) {
                 openQuestion(
                   p
@@ -3272,7 +3920,8 @@
     playHintSound();
   }
 
-  let hintButtonBound = false;
+  let hintButtonBound =
+    false;
 
   function bindHintButton() {
     if (
@@ -3292,7 +3941,8 @@
       return;
     }
 
-    hintButtonBound = true;
+    hintButtonBound =
+      true;
 
     button.addEventListener(
       "click",
@@ -3301,9 +3951,14 @@
   }
 
   function closeQuestion() {
-    game.questionOpen = false;
-    game.currentQuestion = null;
-    game.state = "playing";
+    game.questionOpen =
+      false;
+
+    game.currentQuestion =
+      null;
+
+    game.state =
+      "playing";
 
     closeQuestionDialogs();
   }
@@ -3373,15 +4028,26 @@
   function nextLevel(p) {
     game.level++;
 
-    game.levelQuestionCount = 0;
-    game.levelFinished = false;
-    game.questionOpen = false;
-    game.currentQuestion = null;
+    game.levelQuestionCount =
+      0;
 
-    game.cameraX = 0;
-    game.gameTime = 0;
+    game.levelFinished =
+      false;
+
+    game.questionOpen =
+      false;
+
+    game.currentQuestion =
+      null;
+
+    game.cameraX =
+      0;
+
+    game.gameTime =
+      0;
 
     clearKeyboardKeys();
+
     resetPlayerState();
 
     playLevelSound();
@@ -3401,7 +4067,8 @@
       return;
     }
 
-    game.state = "win";
+    game.state =
+      "win";
 
     stopBackgroundMusic();
 
@@ -3437,7 +4104,8 @@
       return;
     }
 
-    game.state = "lose";
+    game.state =
+      "lose";
 
     stopBackgroundMusic();
     stopEndFireworks();
@@ -3458,26 +4126,42 @@
   }
 
   function resetPlayerState() {
-    player.x = 180;
+    player.x =
+      180;
 
     player.y =
       game.groundY -
       player.height;
 
-    player.vx = 0;
-    player.vy = 0;
+    player.vx =
+      0;
 
-    player.onGround = true;
-    player.onPipe = false;
+    player.vy =
+      0;
 
-    player.enteringPipe = false;
-    player.enterPipeTimer = 0;
+    player.onGround =
+      true;
 
-    player.facing = 1;
+    player.onPipe =
+      false;
 
-    player.action = "idle";
-    player.frame = 0;
-    player.frameClock = 0;
+    player.enteringPipe =
+      false;
+
+    player.enterPipeTimer =
+      0;
+
+    player.facing =
+      1;
+
+    player.action =
+      "idle";
+
+    player.frame =
+      0;
+
+    player.frameClock =
+      0;
   }
 
   function showP5Message(
@@ -3518,11 +4202,16 @@
         "none";
     }
 
-    game.messageTimer = 0;
+    game.messageTimer =
+      0;
   }
 
-  function escapeHTML(value) {
-    return String(value)
+  function escapeHTML(
+    value
+  ) {
+    return String(
+      value
+    )
       .replaceAll(
         "&",
         "&amp;"
@@ -3547,22 +4236,33 @@
 
   function drawEffects(p) {
     if (
-      game.messageTimer <= 0
+      game.messageTimer <=
+      0
     ) {
       hideP5Message();
     }
 
     if (
-      game.effectTimer > 0 &&
-      game.effectType === "wrong"
+      game.effectTimer >
+        0 &&
+      game.effectType ===
+        "wrong"
     ) {
-      drawThunderEffect(p);
+      drawThunderEffect(
+        p
+      );
     }
 
-    updateConfetti(p);
-    updateFireworks(p);
+    updateConfetti(
+      p
+    );
+
+    updateFireworks(
+      p
+    );
 
     syncQuestionOverlays();
+
     updateHealthHUDInDom();
   }
 
@@ -3604,34 +4304,60 @@
     );
 
     const lightningX =
-      p.width * 0.52;
+      p.width *
+      0.52;
 
-    const lightningPoints = [
-      {
-        x: lightningX - 20,
-        y: p.height * 0.06
-      },
-      {
-        x: lightningX + 5,
-        y: p.height * 0.2
-      },
-      {
-        x: lightningX - 18,
-        y: p.height * 0.34
-      },
-      {
-        x: lightningX + 17,
-        y: p.height * 0.48
-      },
-      {
-        x: lightningX - 4,
-        y: p.height * 0.65
-      },
-      {
-        x: lightningX + 5,
-        y: game.groundY - 5
-      }
-    ];
+    const lightningPoints =
+      [
+        {
+          x:
+            lightningX -
+            20,
+          y:
+            p.height *
+            0.06
+        },
+        {
+          x:
+            lightningX +
+            5,
+          y:
+            p.height *
+            0.2
+        },
+        {
+          x:
+            lightningX -
+            18,
+          y:
+            p.height *
+            0.34
+        },
+        {
+          x:
+            lightningX +
+            17,
+          y:
+            p.height *
+            0.48
+        },
+        {
+          x:
+            lightningX -
+            4,
+          y:
+            p.height *
+            0.65
+        },
+        {
+          x:
+            lightningX +
+            5,
+          y:
+            game.groundY -
+            5
+        }
+      ];
 
     p.noFill();
 
@@ -3642,7 +4368,9 @@
       220
     );
 
-    p.strokeWeight(13);
+    p.strokeWeight(
+      13
+    );
 
     p.beginShape();
 
@@ -3664,7 +4392,9 @@
       255
     );
 
-    p.strokeWeight(5);
+    p.strokeWeight(
+      5
+    );
 
     p.beginShape();
 
@@ -3693,12 +4423,16 @@
       p.CENTER
     );
 
-    p.textSize(100);
+    p.textSize(
+      100
+    );
 
     p.text(
       "✕",
-      p.width / 2,
-      p.height / 2
+      p.width /
+        2,
+      p.height /
+        2
     );
 
     p.pop();
@@ -3710,59 +4444,77 @@
       i < 120;
       i++
     ) {
-      game.confetti.push({
-        x: p.random(
-          p.width
-        ),
-        y: p.random(
-          -100,
-          0
-        ),
-        vx: p.random(
-          -2.5,
-          2.5
-        ),
-        vy: p.random(
-          2,
-          6
-        ),
-        width: p.random(
-          5,
-          12
-        ),
-        height: p.random(
-          8,
-          20
-        ),
-        rotation: p.random(
-          p.TWO_PI
-        ),
-        rotationSpeed: p.random(
-          -0.15,
-          0.15
-        ),
-        color: p.random([
-          "#ff4d6d",
-          "#ffbe0b",
-          "#3a86ff",
-          "#06d6a0",
-          "#8338ec",
-          "#fb5607",
-          "#ffffff"
-        ]),
-        life: 180
-      });
+      game.confetti.push(
+        {
+          x:
+            p.random(
+              p.width
+            ),
+          y:
+            p.random(
+              -100,
+              0
+            ),
+          vx:
+            p.random(
+              -2.5,
+              2.5
+            ),
+          vy:
+            p.random(
+              2,
+              6
+            ),
+          width:
+            p.random(
+              5,
+              12
+            ),
+          height:
+            p.random(
+              8,
+              20
+            ),
+          rotation:
+            p.random(
+              p.TWO_PI
+            ),
+          rotationSpeed:
+            p.random(
+              -0.15,
+              0.15
+            ),
+          color:
+            p.random(
+              [
+                "#ff4d6d",
+                "#ffbe0b",
+                "#3a86ff",
+                "#06d6a0",
+                "#8338ec",
+                "#fb5607",
+                "#ffffff"
+              ]
+            ),
+          life:
+            180
+        }
+      );
     }
   }
 
   function updateConfetti(p) {
     for (
-      let i = game.confetti.length - 1;
+      let i =
+        game.confetti.length -
+        1;
       i >= 0;
       i--
     ) {
       const confetti =
-        game.confetti[i];
+        game.confetti[
+          i
+        ];
 
       confetti.x +=
         confetti.vx;
@@ -3796,8 +4548,10 @@
       p.noStroke();
 
       p.rect(
-        -confetti.width / 2,
-        -confetti.height / 2,
+        -confetti.width /
+          2,
+        -confetti.height /
+          2,
         confetti.width,
         confetti.height,
         2
@@ -3807,7 +4561,9 @@
 
       if (
         confetti.life <= 0 ||
-        confetti.y > p.height + 40
+        confetti.y >
+          p.height +
+            40
       ) {
         game.confetti.splice(
           i,
@@ -3825,14 +4581,18 @@
     ) {
       const centerX =
         p.random(
-          p.width * 0.15,
-          p.width * 0.85
+          p.width *
+            0.15,
+          p.width *
+            0.85
         );
 
       const centerY =
         p.random(
-          p.height * 0.15,
-          p.height * 0.5
+          p.height *
+            0.15,
+          p.height *
+            0.5
         );
 
       for (
@@ -3851,34 +4611,54 @@
             6
           );
 
-        game.fireworks.push({
-          x: centerX,
-          y: centerY,
-          vx: p.cos(angle) * speed,
-          vy: p.sin(angle) * speed,
-          life: 110,
-          color: p.random([
-            "#ff006e",
-            "#ffbe0b",
-            "#3a86ff",
-            "#06d6a0",
-            "#8338ec",
-            "#ffffff",
-            "#fb5607"
-          ])
-        });
+        game.fireworks.push(
+          {
+            x:
+              centerX,
+            y:
+              centerY,
+            vx:
+              p.cos(
+                angle
+              ) *
+              speed,
+            vy:
+              p.sin(
+                angle
+              ) *
+              speed,
+            life:
+              110,
+            color:
+              p.random(
+                [
+                  "#ff006e",
+                  "#ffbe0b",
+                  "#3a86ff",
+                  "#06d6a0",
+                  "#8338ec",
+                  "#ffffff",
+                  "#fb5607"
+                ]
+              )
+          }
+        );
       }
     }
   }
 
   function updateFireworks(p) {
     for (
-      let i = game.fireworks.length - 1;
+      let i =
+        game.fireworks.length -
+        1;
       i >= 0;
       i--
     ) {
       const firework =
-        game.fireworks[i];
+        game.fireworks[
+          i
+        ];
 
       firework.x +=
         firework.vx;
@@ -3897,7 +4677,9 @@
         firework.color
       );
 
-      p.strokeWeight(4);
+      p.strokeWeight(
+        4
+      );
 
       p.point(
         firework.x,
@@ -3907,7 +4689,8 @@
       p.pop();
 
       if (
-        firework.life <= 0
+        firework.life <=
+        0
       ) {
         game.fireworks.splice(
           i,
@@ -3917,9 +4700,6 @@
     }
   }
 
-  /*
-    結束煙火畫布初始化。
-  */
   function setupFireworksCanvas() {
     let fireworksCanvas =
       document.getElementById(
@@ -3993,9 +4773,6 @@
       window.innerHeight;
   }
 
-  /*
-    成功結局煙火。
-  */
   function startEndFireworks() {
     const endingScreen =
       document.getElementById(
@@ -4028,8 +4805,11 @@
 
     resizeFireworksCanvas();
 
-    game.endFireworks = [];
-    game.endFireworksRunning = true;
+    game.endFireworks =
+      [];
+
+    game.endFireworksRunning =
+      true;
 
     createEndFireworkBurst();
 
@@ -4042,7 +4822,8 @@
     game.endFireworksRunning =
       false;
 
-    game.endFireworks = [];
+    game.endFireworks =
+      [];
 
     if (
       game.fireworksContext &&
@@ -4066,14 +4847,18 @@
 
     const centerX =
       randomNumber(
-        game.fireworksCanvas.width * 0.15,
-        game.fireworksCanvas.width * 0.85
+        game.fireworksCanvas.width *
+          0.15,
+        game.fireworksCanvas.width *
+          0.85
       );
 
     const centerY =
       randomNumber(
-        game.fireworksCanvas.height * 0.12,
-        game.fireworksCanvas.height * 0.55
+        game.fireworksCanvas.height *
+          0.12,
+        game.fireworksCanvas.height *
+          0.55
       );
 
     for (
@@ -4092,27 +4877,43 @@
           5.5
         );
 
-      game.endFireworks.push({
-        x: centerX,
-        y: centerY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        life: 100,
-        maxLife: 100,
-        color: [
-          "#ff006e",
-          "#ffbe0b",
-          "#3a86ff",
-          "#06d6a0",
-          "#8338ec",
-          "#ffffff",
-          "#fb5607"
-        ][
-          Math.floor(
-            Math.random() * 7
-          )
-        ]
-      });
+      game.endFireworks.push(
+        {
+          x:
+            centerX,
+          y:
+            centerY,
+          vx:
+            Math.cos(
+              angle
+            ) *
+            speed,
+          vy:
+            Math.sin(
+              angle
+            ) *
+            speed,
+          life:
+            100,
+          maxLife:
+            100,
+          color:
+            [
+              "#ff006e",
+              "#ffbe0b",
+              "#3a86ff",
+              "#06d6a0",
+              "#8338ec",
+              "#ffffff",
+              "#fb5607"
+            ][
+              Math.floor(
+                Math.random() *
+                7
+              )
+            ]
+        }
+      );
     }
   }
 
@@ -4147,18 +4948,23 @@
       "source-over";
 
     if (
-      Math.random() < 0.045
+      Math.random() <
+      0.045
     ) {
       createEndFireworkBurst();
     }
 
     for (
-      let i = game.endFireworks.length - 1;
+      let i =
+        game.endFireworks.length -
+        1;
       i >= 0;
       i--
     ) {
       const firework =
-        game.endFireworks[i];
+        game.endFireworks[
+          i
+        ];
 
       firework.x +=
         firework.vx;
@@ -4175,7 +4981,7 @@
         Math.max(
           0,
           firework.life /
-          firework.maxLife
+            firework.maxLife
         );
 
       context.save();
@@ -4193,13 +4999,15 @@
         firework.y,
         4,
         0,
-        Math.PI * 2
+        Math.PI *
+          2
       );
 
       context.fill();
 
       context.globalAlpha =
-        alpha * 0.25;
+        alpha *
+        0.25;
 
       context.beginPath();
 
@@ -4208,7 +5016,8 @@
         firework.y,
         13,
         0,
-        Math.PI * 2
+        Math.PI *
+          2
       );
 
       context.fill();
@@ -4216,7 +5025,8 @@
       context.restore();
 
       if (
-        firework.life <= 0
+        firework.life <=
+        0
       ) {
         game.endFireworks.splice(
           i,
@@ -4241,16 +5051,21 @@
             window.webkitAudioContext
           )();
 
-        audioReady = true;
+        audioReady =
+          true;
       } catch (error) {
-        audioContext = null;
-        audioReady = false;
+        audioContext =
+          null;
+
+        audioReady =
+          false;
       }
     }
 
     if (
       audioContext &&
-      audioContext.state === "suspended"
+      audioContext.state ===
+        "suspended"
     ) {
       audioContext.resume();
     }
@@ -4289,22 +5104,26 @@
     );
 
     if (
-      slideTo !== null
+      slideTo !==
+      null
     ) {
       oscillator.frequency.exponentialRampToValueAtTime(
         slideTo,
-        now + duration
+        now +
+          duration
       );
     }
 
     gain.gain.setValueAtTime(
-      soundVolume * volume,
+      soundVolume *
+        volume,
       now
     );
 
     gain.gain.exponentialRampToValueAtTime(
       0.001,
-      now + duration
+      now +
+        duration
     );
 
     oscillator.connect(
@@ -4320,7 +5139,9 @@
     );
 
     oscillator.stop(
-      now + duration + 0.03
+      now +
+        duration +
+        0.03
     );
   }
 
@@ -4340,7 +5161,8 @@
       return;
     }
 
-    musicPlaying = true;
+    musicPlaying =
+      true;
 
     const playMusicPhrase =
       function () {
@@ -4350,19 +5172,23 @@
           return;
         }
 
-        const notes = [
-          261.63,
-          329.63,
-          392.0,
-          329.63,
-          293.66,
-          349.23,
-          440.0,
-          349.23
-        ];
+        const notes =
+          [
+            261.63,
+            329.63,
+            392.0,
+            329.63,
+            293.66,
+            349.23,
+            440.0,
+            349.23
+          ];
 
         notes.forEach(
-          function (note, index) {
+          function (
+            note,
+            index
+          ) {
             setTimeout(
               function () {
                 if (
@@ -4376,7 +5202,8 @@
                   );
                 }
               },
-              index * 230
+              index *
+                230
             );
           }
         );
@@ -4392,7 +5219,8 @@
   }
 
   function stopBackgroundMusic() {
-    musicPlaying = false;
+    musicPlaying =
+      false;
 
     if (
       musicTimer
@@ -4401,7 +5229,8 @@
         musicTimer
       );
 
-      musicTimer = null;
+      musicTimer =
+        null;
     }
   }
 
@@ -4532,16 +5361,20 @@
   function playWinSound() {
     ensureAudio();
 
-    const notes = [
-      523.25,
-      659.25,
-      783.99,
-      1046.5,
-      1318.51
-    ];
+    const notes =
+      [
+        523.25,
+        659.25,
+        783.99,
+        1046.5,
+        1318.51
+      ];
 
     notes.forEach(
-      function (note, index) {
+      function (
+        note,
+        index
+      ) {
         setTimeout(
           function () {
             playTone(
@@ -4551,7 +5384,8 @@
               0.16
             );
           },
-          index * 130
+          index *
+            130
         );
       }
     );
@@ -4610,10 +5444,13 @@
       getHealth();
 
     const fullHearts =
-      Math.floor(health);
+      Math.floor(
+        health
+      );
 
     const halfHeart =
-      health % 1 >= 0.5
+      health % 1 >=
+      0.5
         ? "♥"
         : "";
 
@@ -4621,50 +5458,62 @@
       Math.max(
         0,
         5 -
-        fullHearts -
-        (
-          halfHeart
-            ? 1
-            : 0
-        )
+          fullHearts -
+          (
+            halfHeart
+              ? 1
+              : 0
+          )
       );
 
     if (
       healthElement
     ) {
       healthElement.textContent =
-        "♥".repeat(fullHearts) +
+        "♥".repeat(
+          fullHearts
+        ) +
         halfHeart +
-        "♡".repeat(emptyHearts);
+        "♡".repeat(
+          emptyHearts
+        );
     }
 
     if (
       healthNumberElement
     ) {
       healthNumberElement.textContent =
-        String(health);
+        String(
+          health
+        );
     }
   }
 
   function shuffle(array) {
     for (
-      let i = array.length - 1;
+      let i =
+        array.length -
+        1;
       i > 0;
       i--
     ) {
       const j =
         Math.floor(
           Math.random() *
-          (i + 1)
+            (
+              i +
+              1
+            )
         );
 
       [
         array[i],
         array[j]
-      ] = [
-        array[j],
-        array[i]
-      ];
+      ] =
+        [
+          array[j],
+          array[i]
+        ];
     }
 
     return array;
@@ -4676,10 +5525,10 @@
   ) {
     return (
       Math.random() *
-      (
-        max -
-        min
-      ) +
+        (
+          max -
+          min
+        ) +
       min
     );
   }
